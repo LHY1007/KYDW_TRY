@@ -1,209 +1,169 @@
 <!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1" name="viewport">
+<title>分类算法｜KYDW本科生培养项目 / 进阶教学篇</title><meta content="分类算法：知识讲解、Kaggle 练习与独立实践。" name="description">
+<link href="../../../favicon.svg" rel="icon" type="image/svg+xml"><link href="../../../styles.css" rel="stylesheet">
+<link href="../course.css?v=20261003-novice" rel="stylesheet"><script defer src="../../../content.js?v=20260929-course"></script><script defer src="../../../site.js?v=20261003-novice"></script>
+<link href="https://lhy1007.github.io/KYDW_TRY/programs/member-training/lessons/02-classification.html" rel="canonical">
+<meta content="website" property="og:type">
+<meta content="分类算法｜KYDW本科生培养项目 / 进阶教学篇" property="og:title">
+<meta content="分类算法：知识讲解、Kaggle 练习与独立实践。" property="og:description">
+<meta content="https://lhy1007.github.io/KYDW_TRY/programs/member-training/lessons/02-classification.html" property="og:url">
+<meta content="https://lhy1007.github.io/KYDW_TRY/experience/assets/experience/meningioma-histology.jpg" property="og:image">
+<link href="../visual-labs.css?v=20260930-r2" rel="stylesheet"><script defer src="../visual-labs.js?v=20260930"></script><link rel="stylesheet" href="../../../assets/advanced-learning/course-labs.css?v=20261011"><script defer src="../../../assets/advanced-learning/course-core.js?v=20261011"></script><script defer src="../../../assets/advanced-learning/course-labs.js?v=20261011"></script></head><body data-course-lesson="true" data-page="course-document" data-root="../../../"><div id="site-header"></div><main class="page" id="page-content"><div class="course-reading-layout lesson-layout"><aside class="course-toc lesson-sidebar"><details class="lesson-menu" open=""><summary>课程目录</summary><a class="lesson-overview" href="../index.html#course-sequence">← 进阶教学篇</a><nav aria-label="课程章节"><ol><li><a class="lesson-course-link" href="../index.html#project-00-title"><span>00</span>AI Python 入门</a></li><li><a class="lesson-course-link" href="01-images.html"><span>01</span>图像与深度学习框架基础</a></li><li><a aria-current="page" class="lesson-course-link" href="02-classification.html"><span>02</span>分类算法</a><div class="lesson-local-toc"><a href="#section-01">图像、标签与模型</a><a href="#section-02">卷积特征与类别输出</a><a href="#project-network">猫狗项目的计算尺寸</a><a href="#section-03">分类损失与参数更新</a><a href="#classifier-lab">小图分类的计算流程</a><a href="#section-04">训练运行与测试评价</a><a href="#section-06">猫狗分类代码项目</a><a href="#classification-task">项目运行与结果核对</a><a href="#tools-ppt">流程图与结果页</a></div></li><li><a class="lesson-course-link" href="03-segmentation.html"><span>03</span>像素标注与分割网络</a></li><li><a class="lesson-course-link" href="04-experiments.html"><span>04</span>实验比较与短报告</a></li><li><a class="lesson-course-link" href="05-pathology.html"><span>05</span>病理图像与文献</a></li><li><a class="lesson-course-link" href="06-reconstruction.html"><span>06</span>图像翻译与结果展示</a></li></ol></nav><a class="lesson-overview" href="glossary.html">术语与参考资料</a></details></aside><div class="lesson-main"><header class="lesson-heading"><div class="eyebrow">KYDW本科生培养项目 / 进阶教学篇</div><h1>2. 分类算法</h1><p>用同一批猫狗照片连接局部计算、类别分数、参数更新与测试结果。</p></header><article class="card course-reader lesson-reader">
+<p id="learning-route">四张照片已经排成一批，每张照片也有对应的猫狗标签。分类任务要根据照片计算两个类别的分数，再用标签调整计算中的数值。本章从一次加权求和开始，逐步组成卷积网络、训练循环和测试评价，最后完成自己的猫狗分类项目。</p>
+<h2 id="section-01">图像、标签与模型</h2>
+<p>上一章我们已经把猫狗照片转换成了 <code>[B, 3, 128, 128]</code> 的张量，并配上了 0 和 1 的类别标签。本章要解决的核心问题是：模型如何根据这些像素数值计算出“猫”和“狗”的类别分数，又是如何通过不断试错来调整自身参数的。</p>
+<h3 id="section-01-01">带标签的分类数据</h3>
+<p>在猫狗识别任务中，每张训练照片都同时提供输入图像和已知的真实类别标签。模型先根据图像输出预测结果，再利用真实标签衡量预测误差，从而逐步修正自身。这种依赖带标签样本进行训练的范式称为监督学习。</p>
+<p>根据输出目标的不同，常见的监督学习视觉任务主要分为三类：预测整张图离散类别的分类任务（本项目）、预测每个像素类别的分割任务（项目 02），以及预测连续数值或目标颜色的回归任务（项目 03）。三者共享相似的网络基础，区别主要在于输出形状和损失函数的设计。</p>
 
-<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/>
-<title>分类算法｜KYDW本科生培养项目 / 进阶教学篇</title><meta content="分类算法：知识讲解、Kaggle 练习与独立实践。" name="description"/>
-<link href="../../../favicon.svg" rel="icon" type="image/svg+xml"/><link href="../../../styles.css" rel="stylesheet"/>
-<link href="../course.css?v=20261003-novice" rel="stylesheet"/><script defer="" src="../../../content.js?v=20260929-course"></script><script defer="" src="../../../site.js?v=20261003-novice"></script>
-<link href="https://lhy1007.github.io/KYDW_TRY/programs/member-training/lessons/02-classification.html" rel="canonical"/>
-<meta content="website" property="og:type"/>
-<meta content="分类算法｜KYDW本科生培养项目 / 进阶教学篇" property="og:title"/>
-<meta content="分类算法：知识讲解、Kaggle 练习与独立实践。" property="og:description"/>
-<meta content="https://lhy1007.github.io/KYDW_TRY/programs/member-training/lessons/02-classification.html" property="og:url"/>
-<meta content="https://lhy1007.github.io/KYDW_TRY/experience/assets/experience/meningioma-histology.jpg" property="og:image"/>
-<link href="../visual-labs.css?v=20260930-r2" rel="stylesheet"/><script defer="" src="../visual-labs.js?v=20260930"></script></head><body data-course-lesson="true" data-page="course-document" data-root="../../../"><div id="site-header"></div><main class="page" id="page-content"><div class="course-reading-layout lesson-layout"><aside class="course-toc lesson-sidebar"><details class="lesson-menu" open=""><summary>课程目录</summary><a class="lesson-overview" href="../index.html#course-sequence">← 进阶教学篇</a><nav aria-label="课程章节"><ol><li><a class="lesson-course-link" href="../index.html#project-00-title"><span>00</span>AI Python 入门</a></li><li><a class="lesson-course-link" href="01-images.html"><span>01</span>图像与深度学习框架基础</a></li><li><a aria-current="page" class="lesson-course-link" href="02-classification.html"><span>02</span>分类算法</a><div class="lesson-local-toc"><details class="lesson-topic has-subtopics"><summary><a href="#section-01">神经网络基础</a></summary><nav aria-label="神经网络基础"><a href="#section-01-01">人工智能与监督学习</a><a href="#section-01-02">模型、特征与参数</a><a href="#section-01-03">一个神经元的具体计算</a><a href="#section-01-04">线性、非线性与多层感知机</a></nav></details><details class="lesson-topic has-subtopics"><summary><a href="#section-02">卷积网络</a></summary><nav aria-label="卷积网络"><a href="#section-02-01">卷积与局部窗口</a><a href="#section-02-04">池化与分类头</a></nav></details><details class="lesson-topic has-subtopics"><summary><a href="#section-03">损失与模型学习</a></summary><nav aria-label="损失与模型学习"><a href="#section-03-01">logits、Softmax 与交叉熵</a><a href="#section-03-02">梯度与参数更新</a><a href="#section-03-03">优化器、批量与轮次</a></nav></details><details class="lesson-topic has-subtopics"><summary><a href="#section-04">训练与评价</a></summary><nav aria-label="训练与评价"><a href="#section-04-01">训练、验证与测试</a><a href="#section-04-02">过拟合、增强与迁移学习</a><a href="#section-04-03">分类指标与错误分析</a></nav></details><details class="lesson-topic has-subtopics"><summary><a href="#tools-ppt">PPT 流程图与排版实践</a></summary><nav aria-label="PPT 流程图与排版实践"><a href="#ppt-type">字体、字号与段落设置</a><a href="#ppt-writing">流程关系与结果文字</a><a href="#section-05-01">画布、参考线与基本对象</a><a href="#section-05-02">大小、复制与对齐</a><a href="#section-05-03">连接符、层级与组合</a><a href="#section-05-04">图片裁剪、比例与结果页</a><a href="#section-05-05">主题与文件导出</a><a href="#ppt-task">任务：两页猫狗识别展示</a></nav></details><details class="lesson-topic"><summary><a href="#section-06">代码实践项目：猫狗识别</a></summary></details></div></li><li><a class="lesson-course-link" href="03-segmentation.html"><span>03</span>像素标注与分割网络</a></li><li><a class="lesson-course-link" href="04-experiments.html"><span>04</span>实验比较与短报告</a></li><li><a class="lesson-course-link" href="05-pathology.html"><span>05</span>病理图像与文献</a></li><li><a class="lesson-course-link" href="06-reconstruction.html"><span>06</span>图像翻译与结果展示</a></li></ol></nav><a class="lesson-overview" href="glossary.html">术语与参考资料</a></details></aside><div class="lesson-main"><header class="lesson-heading"><div class="eyebrow">KYDW本科生培养项目 / 进阶教学篇</div><h1>2. 分类算法</h1><p>读入照片以后，程序已经拥有按位置排列的颜色数值。我们用带有猫狗标签的照片训练一个模型，让它根据图像数值输出猫、狗两个类别的分数。本章会拆开神经网络中的主要操作：数值怎样加权，局部图案怎样被计算，类别分数怎样与标签比较，以及参数怎样根据误差更新。理解这些操作后，再为自己的猫狗项目选择结构和训练方式。</p></header><nav aria-label="顶部章节导航" class="lesson-pagination"><a href="../../../programs/member-training/lessons/01-images.html"><span>← 上一节</span><b>图像与深度学习框架基础</b></a><a href="../../../programs/member-training/lessons/03-segmentation.html"><span>下一节 →</span><b>像素标注与分割网络</b></a></nav><article class="card course-reader lesson-reader">
-<h2 id="section-01">神经网络基础</h2>
-<p>照片中的像素并没有直接写着“猫”或“狗”。训练数据为照片提供了类别标签，模型根据照片计算类别分数；分数与标签的差异用来调整模型中的参数。</p>
-<h3 id="section-01-01">人工智能与监督学习</h3>
-<p>上一章我们给每张真实照片配上了猫或狗的标签。现在把照片交给模型，再用这个标签告诉它判断是否正确，这就形成了监督学习的基本关系。 人工智能研究让计算机完成通常需要感知、推理、规划等能力的任务。机器学习是其中一类方法，它通过数据调整模型，使模型能够处理新的输入。深度学习主要使用具有多层计算的神经网络，逐层学习适合任务的表示。日常说“训练一个 AI 模型”时，应进一步说明具体任务、输入、输出和训练数据。</p>
-<p>猫狗分类属于监督学习：每张训练照片既有输入图像，也有已知类别标签。模型先产生预测，再利用标签计算误差。标签在训练阶段告诉模型当前应该学习什么，预测新照片时则不需要提前知道真实类别。训练样本的标注质量、来源及覆盖范围，都会影响模型能够学到的规律。</p>
-<p>分类预测离散类别，回归预测连续数值，分割预测每个位置的类别。三种任务可以使用相似的基础网络操作，但输出形状和损失含义不同。还有无监督、自监督等利用数据的方式，本课程先把具有明确标签的监督学习讲清楚，再用这些知识理解后面的分割和图像重建。</p>
-<h3 id="section-01-02">模型、特征与参数</h3>
-<p>你能用耳朵和面部形态辨认猫狗。模型则需要通过一系列数值计算，把像素转换成对分类有用的表示；计算中可以被训练改变的数就是参数。 模型是一组把输入转换为输出的计算规则。最简单的规则可以手工固定，更灵活的规则可以包含许多可调整的数值。这些需要在训练中学习的数值称为参数，例如神经网络中的权重和偏置。训练的结果就是一组具体参数，它与网络结构共同决定预测。</p>
-<p>特征是用于判断的信息表示。原始 RGB 像素可以作为输入特征；网络中间层计算出的数值，也可以作为后续层的特征。初学时可以想象亮暗变化、局部纹理和形状信息，但实际网络中的一个特征通道通常没有清楚的人类名称。不能只看到某一层的激活，就直接说它专门识别“猫耳朵”。</p>
-<p>超参数由我们在训练前或训练过程中设定，例如学习率、批量大小、层数和训练轮数。它们规定怎样训练或采用什么结构，通常不由同一次反向传播直接更新。比较两个方案时，应区分改变了学习参数的起点，还是改变了超参数及模型结构。</p>
-<h3 id="section-01-03">一个神经元的具体计算</h3>
-<p>一张 128×128 RGB 照片包含 49152 个颜色数值。网络会反复把一组输入数值加权组合，得到新的数值；单个神经元展示的就是其中一次计算。下面只取两个假设输入，让每一步都能算清：x₁=0.6、x₂=0.2，权重 w₁=0.5、w₂=−1，偏置 b=0.1，得到 z=0.5×0.6−1×0.2+0.1=0.2。</p>
-<p>权重说明各输入怎样影响结果，偏置允许整体平移输出。这里第二个权重为负，因此提高第二个输入会降低加权和。如果仅把 x₂ 改为 0.8，其他量保持不变，z 就变成 −0.4。这组数值只解释计算关系，没有赋予两个输入任何特定动物含义。</p>
-<figure class="knowledge-figure" id="figure-neuron-relu"><a aria-label="放大图解：固定权重与偏置，只改变第二项输入，手算加权和，再观察 ReLU 的输出。图中数值为教学算例。" href="../assets/knowledge/neuron-relu.svg" target="_blank"><img alt="固定权重与偏置，只改变第二项输入，手算加权和，再观察 ReLU 的输出。图中数值为教学算例。" height="393" loading="lazy" src="../assets/knowledge/neuron-relu.svg" style="aspect-ratio:932.381953/393.383062;" width="932"/></a><figcaption>固定权重与偏置，只改变第二项输入，手算加权和，再观察 ReLU 的输出。图中数值为教学算例。 <a href="../assets/knowledge/neuron-relu.svg" target="_blank">放大图解 ↗</a></figcaption></figure>
-<p>常见激活函数 ReLU 把负值改为 0，非负值保持原值。因此两个例子的输出分别为 0.2 和 0。将来训练会调整权重与偏置，使许多这样的计算组合起来，更适合区分类别。观察单个神经元时，可以先手算加权和，再看激活函数如何改变它。</p>
-<h3 id="section-01-04">线性、非线性与多层感知机</h3><p>ReLU 对负数输出 0，对正数保留原值。同样增加 0.1，输入从 −0.2 变成 −0.1 时输出仍为 0；输入从 0.2 变成 0.3 时输出也增加 0.1。这种分段变化称为非线性。多层加权计算之间加入这样的变化，网络就能组合更复杂的响应。ReLU 不会自行认出猫；各层的权重仍要通过带标签的训练调整。</p>
-<figure class="knowledge-figure"><a aria-label="放大图解：ReLU 保留正的加权和，将负的加权和设为零" href="../assets/diagrams/relu-gate.svg" target="_blank"><img alt="ReLU 保留正的加权和，将负的加权和设为零" loading="lazy" src="../assets/diagrams/relu-gate.svg" width="960"/></a><figcaption>沿用上面的同一组权重：只改变第二个输入，激活函数两侧的输出就不同。 <a href="../assets/diagrams/relu-gate.svg" target="_blank">放大图解 ↗</a></figcaption></figure>
-<p>多层感知机简称 MLP，它把一个向量送入若干全连接层。全连接层的每个输出都可以使用上一层的全部输入；图像卷积层则保留空间网格，对局部邻域作计算。二者使用的输入排列和连接范围不同。</p>
-<p>如果输入向量有 8 个数，一层输出 3 个数，需要 8×3 个权重和 3 个偏置，共 27 个参数。把一张大图片全部展平后送入全连接层，参数数量可能迅速增加，而且原来的邻近关系只通过固定位置间接保留。图像中同一种纹理出现在左边或右边时，网络也需要处理位置变化，这促使我们进一步使用局部连接和共享权重。</p>
-<p>继续阅读：<a href="https://zh.d2l.ai/chapter_multilayer-perceptrons/mlp.html">《动手学深度学习》多层感知机</a>。示例代码选择 PyTorch 页签，重点对照线性层、激活与参数形状。</p><section class="visual-lab" data-lab="activation"><p class="lab-kind">交互示意</p><h4>负数和正数经过激活函数</h4><p>先把输入调为负数，再越过零点。曲线上的橙点对应当前输入和输出，比较三种函数怎样改变同一个数。</p><canvas aria-label="激活函数输入输出曲线" height="300" role="img" width="600"></canvas><div class="lab-controls"><label>激活函数<select aria-label="激活函数"><option value="relu">ReLU</option><option value="sigmoid">Sigmoid</option><option value="tanh">Tanh</option></select></label><label>激活输入 z<input aria-label="激活输入 z" max="4" min="-4" step="0.1" type="range" value="0.2"/></label></div><output aria-live="polite"></output><p class="lab-note">教学交互示意，数值和画面随操作实时计算。</p><noscript><p class="lab-fallback">启用 JavaScript 后可以操作本演示。</p></noscript></section>
-<h2 id="section-02">卷积网络</h2>
-<p>猫耳朵可能出现在照片的不同位置。卷积层在图像各处重复使用一组局部权重，对相似图案作相同的计算；多层卷积组合局部信息，形成可用于分类的特征。</p>
-<h3 id="section-02-01">卷积与局部窗口</h3>
-<p>猫的耳朵出现在一个局部区域，没必要让识别它的计算一开始就覆盖整张图。下面让一个小窗口沿网格移动，在每处重复相同的计算。 卷积层用一组较小的权重观察局部区域，并在不同空间位置重复使用。这个小权重阵列称为卷积核。同一组权重滑动到别处后继续计算，称为权重共享。它让网络能够在多个位置使用相同的局部检测方式，参数数量也不必随图片面积等比例增加。</p><p>项目的第一层卷积把 RGB 三个输入通道变成 16 个特征通道。RGB 是三种颜色记录，特征通道是 16 组不同权重计算出的响应，仍按行列排列；它们没有“红、绿、蓝”的固定名字。知识练习展示了未训练网络产生的实际特征图，数值差异只说明计算不同，不能把某一张直接称为“猫耳检测器”。</p><figure class="knowledge-figure" id="figure-feature-channels"><a href="../assets/knowledge/untrained-feature-maps.png" target="_blank"><img alt="真实猫照片输入与未训练卷积的三个特征响应，颜色条显示各通道数值" height="300" loading="lazy" src="../assets/knowledge/untrained-feature-maps.png" width="1200"/></a><figcaption>真实猫照片经过知识练习中的未训练卷积与 ReLU，产生 8 个特征通道；此处显示其中 3 个。每幅特征图保持同一空间位置，伪彩色与颜色条显示计算数值，不是 RGB 分量，也没有动物部位标签。知识练习使用 8 个通道，代码项目使用 16 个通道，作用相同、数量不同。照片来源：Oxford-IIIT Pet；图为本练习实际运行输出。</figcaption></figure>
-<p>先用单通道数值图理解计算。把 1 至 25 按行放入 5×5 网格，采用 3×3 全为 1 的卷积核，偏置为 0。左上窗口包含 1、2、3、6、7、8、11、12、13，加权求和为 63。窗口向右移动一格后，和变成 72；继续移动到最右侧得到 81。</p>
-<figure class="knowledge-figure" id="figure-convolution-window"><a aria-label="放大图解：5×5 数值输入与 3×3 全 1 核的滑动计算。先核对左上窗口的 63，再沿行列计算完整输出。" href="../assets/knowledge/convolution-window.svg" target="_blank"><img alt="5×5 数值输入与 3×3 全 1 核的滑动计算。先核对左上窗口的 63，再沿行列计算完整输出。" height="475" loading="lazy" src="../assets/knowledge/convolution-window.svg" style="aspect-ratio:750.295618/474.540312;" width="750"/></a><figcaption>5×5 数值输入与 3×3 全 1 核的滑动计算。先核对左上窗口的 63，再沿行列计算完整输出。 <a href="../assets/knowledge/convolution-window.svg" target="_blank">放大图解 ↗</a></figcaption></figure>
-<p>窗口在两个方向逐格移动，得到 3×3 输出，三行分别为 (63,72,81)、(108,117,126)、(153,162,171)。实际训练中的权重会包含不同正负数，输出也不再只是求和。PyTorch 的卷积层采用常见的互相关计算约定，无需手工翻转卷积核；理解局部加权与移动关系即可。</p><section class="visual-lab" data-lab="convolution"><p class="lab-kind">交互示意</p><h4>让 3×3 窗口在 5×5 数字图上移动</h4><p>每个绿色位置对应一个卷积核元素。本例卷积核的 9 个数全为 1，先手算左上角，再移动窗口核对求和结果。</p><canvas aria-label="卷积窗口与输入数值" height="285" role="img" width="330"></canvas><div class="lab-controls"><label>卷积窗口位置<input aria-label="卷积窗口位置" max="8" min="0" step="1" type="range" value="0"/></label></div><output aria-live="polite"></output><p class="lab-note">教学交互示意，数值和画面随操作实时计算。</p><noscript><p class="lab-fallback">启用 JavaScript 后可以操作本演示。</p></noscript></section>
-<details class="course-optional"><summary>需要调整网络结构时再读：步长、填充、通道与感受野</summary><div class="course-optional-body"><h3 id="section-02-02">步长、填充与输出尺寸</h3>
-<p>上面的窗口每次向右移动一格，直到碰到边缘。如果每次移动两格，输出位置会减少；如果先在边缘补一圈数，窗口又能多覆盖一些位置。 步长 stride 表示窗口每次移动多少格。上面的步长为 1；改为 2 时，每次跳过一个位置，同样的 5×5 输入和 3×3 核会得到 2×2 输出。较大步长能够减少空间尺寸，但也减少了输出采样位置。</p>
-<p>填充 padding 在输入边缘补充数值，常见方式是补零。对 5×5 输入每边补一圈零，再使用 3×3 核、步长 1，会得到 5×5 输出。填充帮助控制尺寸，也影响边缘位置的计算：图外补入的零并非新测得的图像内容。</p>
-<p>在不使用空洞卷积时，一条边的输出长度等于“输入长度加两倍填充，再减去核长度，除以步长后向下取整，最后加 1”。例如输入 5、填充 0、核 3、步长 2，得到 ⌊(5−3)÷2⌋+1=2。每次改变设置后先用这个关系检查形状，可以发现网络尺寸变化从哪一层开始。</p>
-<h3 id="section-02-03">通道与感受野</h3>
-<p>真实照片的一个局部包含红、绿、蓝三层数值。一个卷积输出通常要一起使用这些输入层；再往后叠加局部计算，某个输出能受到更大范围的影响。 RGB 输入具有三个通道。一个输出通道的卷积核需要同时覆盖三个输入通道，对各通道相应窗口加权后汇总，再加偏置。若使用 8 个不同的输出通道，每个通道学习自己的一组权重，形成 8 张特征图。3×3 核、3 个输入通道、8 个输出通道，带偏置时共有 8×(3×3×3+1)=224 个参数。</p>
-<p>感受野表示一个输出位置在结构上可能依赖的输入范围。一个步长 1 的 3×3 卷积看到 3×3 邻域；再接一个同样的 3×3 卷积，第二层一个位置可以使用第一层的相邻响应，对原输入的理论感受野扩大为 5×5。步长和池化也会改变这种对应关系。</p>
-<p>较大感受野能使用更广的上下文，但并不说明每个输入位置对预测贡献相同。网络前层通常保留较多局部细节，后层组合更大范围的信息。分析模型时，应同时看空间尺寸、通道数量与所覆盖的范围，不能只数网络有多少层。</p>
-</div></details>
-<h3 id="section-02-04">池化与分类头</h3>
-<p>局部特征已经形成了一张新的网格。我们可以在小区域里保留最大值或平均值来缩小它，最后把整张图的表示汇总为猫、狗两项分数。 池化在局部区域汇总信息。一个 2×2 区域的数值为第一行 (1,3)、第二行 (2,4)，最大池化得到 4，平均池化得到 2.5。采用 2×2 窗口和步长 2，可以让高和宽各减半。它降低后续计算量，同时舍弃区域内部的部分位置信息。</p>
-<p>分类任务最后需要整张照片的类别分数。分类头可以先把特征图展平成向量，也可以使用全局平均池化，对每个特征通道的全部空间位置求平均。例如 16 个通道各变成一个均值，得到 16 维向量，再经过线性层生成猫和狗两个分数。</p>
-<p>本项目已提供分类网络，前层处理局部网格，后层汇总成猫狗两项分数。初次运行保持网络结构，A/B 只比较水平翻转增强；网络深度、预训练权重等可以在完成整个项目后另作研究。</p>
-<p>继续阅读：<a href="https://zh.d2l.ai/chapter_convolutional-neural-networks/conv-layer.html">《动手学深度学习》图像卷积</a>，对照其中的窗口图与互相关计算。</p><figure class="knowledge-figure"><a aria-label="放大图解：人工窗口中的最大池化和平均池化：输入与输出数值逐项对应。" href="../assets/visual-learning/pooling-values.png"><img alt="人工窗口中的最大池化和平均池化：输入与输出数值逐项对应。" loading="lazy" src="../assets/visual-learning/pooling-values.png"/></a><figcaption>人工窗口中的最大池化和平均池化：输入与输出数值逐项对应。</figcaption></figure>
-<h2 id="section-03">损失与模型学习</h2>
-<p>卷积网络能够输出两个类别分数，初始参数却未必能区分猫狗。训练用真实标签衡量预测差异，并通过梯度调整参数，使训练样本的损失逐步减小。</p>
-<h3 id="section-03-01">logits、Softmax 与交叉熵</h3>
-<p>猫狗项目为每张图输出两个类别分数，按猫、狗的顺序排列。它们称为 <code>logits</code>：可以是负数，不需要相加为 1。分数较大的类别就是模型的预测；Softmax 把分数换成两项相加为 1 的相对概率，便于显示模型倾向。</p>
-<figure class="knowledge-figure" id="figure-classification-flow"><a aria-label="放大图解：分类的输入、模型和输出；真实标签用于计算训练损失。" href="../assets/diagrams/classification-flow.svg" target="_blank"><img alt="分类的输入、模型和输出；真实标签用于计算训练损失。" height="530" loading="lazy" src="../assets/diagrams/classification-flow.svg" style="aspect-ratio:1000.0/530.0;" width="1000"/></a><figcaption>分类的输入、模型和输出；真实标签用于计算训练损失。 <a href="../assets/diagrams/classification-flow.svg" target="_blank">放大图解 ↗</a></figcaption></figure>
-<details class="course-optional"><summary>Softmax 与交叉熵的算式</summary><p>Softmax 先对每个分数取指数，再除以所有指数之和。对 (1,2)，结果约为 (0.269,0.731)。它们反映模型在当前两个类别之间的相对倾向。把两个 logits 同时加上 100，结果仍然相同，因为相对差异没变；实际库会采用数值稳定的计算方式。</p></details>
-<p>交叉熵把预测分数与真实类别比较。真实类别得到的概率越小，损失越大：同样预测“狗的概率约 0.731”，真实是狗时损失约 0.313，真实是猫时约 1.313。分类是否正确只比较哪个分数较大；损失还反映正确类别得到的分数是否充分。</p>
-<p>项目使用 <code>F.cross_entropy(logits, labels)</code>，直接传入原始分数 <code>[B,2]</code> 和整数类别标签 <code>[B]</code>。<code>F</code> 是 <code>torch.nn.functional</code> 的简称，<code>F.cross_entropy</code> 是函数本身，加上括号和参数才会执行计算。写成 <code>LOSS_FN = F.cross_entropy</code> 后，训练循环中的 <code>LOSS_FN(pred, target)</code> 就调用这个函数。</p><p><code>nn.CrossEntropyLoss()</code> 是同一种损失的另一种调用方式；本项目沿用 <code>F.cross_entropy</code>。训练损失接收 logits，Softmax 只用于显示概率，避免把已经变换过的对象再次传给损失。</p><figure class="knowledge-figure"><a aria-label="放大图解：人工分类分数经过 Softmax 后形成两项相对概率；真实标签为狗时，交叉熵取对应概率。" href="../assets/visual-learning/softmax-values.png"><img alt="人工分类分数经过 Softmax 后形成两项相对概率；真实标签为狗时，交叉熵取对应概率。" loading="lazy" src="../assets/visual-learning/softmax-values.png"/></a><figcaption>人工分类分数经过 Softmax 后形成两项相对概率；真实标签为狗时，交叉熵取对应概率。</figcaption></figure>
-<h3 id="section-03-02">梯度与参数更新</h3>
-<p>若一个参数 w=1，目标值是 3，平方误差为 (1−3)²=4。将 w 稍微增大，误差就减小；将 w 减小，误差就增大。梯度给出这种局部变化的方向和幅度。这个教学算例的梯度为 2(w−3)=−4，学习率为 0.1 时，更新成 w=1−0.1×(−4)=1.4，误差降为 2.56。</p>
-<p>负梯度使这一步增加 w，因为增加它会在当前位置降低损失。正梯度则使参数减少。神经网络同时包含许多参数，损失还取决于一批图像；每个参数都有对应的梯度。更新能够依据当前批量调整模型，但不能保证每次都改善未见数据的评价指标。</p>
-<p>照片经过模型得到分数，分数与标签得到损失，PyTorch 会记录这些运算之间的关系。<code>loss.backward()</code> 沿这些关系计算参数梯度，称为自动求导；<code>optimizer.step()</code> 再按梯度改变参数。这里的算式用于看懂更新方向，运行网络不要求手工推导所有参数的导数。</p>
-<p>每次更新包含四步：清空旧梯度、重新前向计算分数与损失、反向计算梯度、更新参数。知识练习把前向计算放在梯度格内部，因此修改后重跑不会沿用已经释放的计算关系。代码实践项目已提供完整训练循环，需要补全的是上方标出的少量设置与计算。</p>
-<p>自动求导的计算关系可以结合 <a href="https://docs.pytorch.org/tutorials/beginner/basics/autogradqs_tutorial.html">PyTorch 自动求导教程</a> 阅读，再在下面的练习中观察梯度和参数变化。</p><figure class="knowledge-figure"><a aria-label="放大图解：单参数的人工损失曲线：初值 w=1，学习率 0.1，更新到 w=1.4；误差由 4 降为 2.56。" href="../assets/visual-learning/gradient-update.png"><img alt="单参数的人工损失曲线：初值 w=1，学习率 0.1，更新到 w=1.4；误差由 4 降为 2.56。" loading="lazy" src="../assets/visual-learning/gradient-update.png"/></a><figcaption>单参数的人工损失曲线：初值 w=1，学习率 0.1，更新到 w=1.4；误差由 4 降为 2.56。</figcaption></figure>
-<aside class="knowledge-practice" id="practice-01"><div><span class="card-kicker">Kaggle 知识练习</span><strong>分类分数与参数更新</strong><p>逐项计算神经元、激活函数、卷积、池化和类别分数，再用同一批照片观察一次参数更新。</p></div><a class="solid-btn" href="https://www.kaggle.com/code/liuhanyu1007/kydw-member-training-01" rel="noopener" target="_blank">在 Kaggle 运行 ↗</a></aside><div class="practice-actions"><a class="plain-btn" download="" href="../downloads/kydw-member-training-01.ipynb">下载知识练习</a></div>
-<h3 id="section-03-03">优化器、批量与轮次</h3>
-<p>代码实践项目已经选用 Adam 优化器。<code>LR</code> 控制每次更新的尺度，<code>EPOCHS</code> 控制遍历训练数据的轮数，<code>BATCH</code> 控制一次读取多少图片。初次运行保持 Notebook 的默认值，看到训练、验证和测试的完整结果后，再研究其中一项设置。</p>
-<details class="course-optional"><summary>Adam 如何调整各参数的步幅</summary><p>Adam 为不同参数维护梯度及平方梯度的移动统计，并据此调整更新尺度。它经常是实用起点，但不会自动解决错误标签、数据泄漏或不合适的学习率。选择优化器时仍要记录学习率等设置，并观察训练和验证过程。</p></details>
-<p>一个 epoch 通常指训练数据被遍历一遍。若有 1024 个训练样本，每批 32 个，每批更新一次，那么一轮包含 32 次更新。step 常指一次更新，但不同记录工具也可能有自己的计数方式，应在曲线中说明。相同轮数使用不同数据量，更新次数可能不同。</p>
-<p>学习率过大时，参数可能越过合适区域，损失剧烈波动；过小时，变化可能很慢。比较两个学习率，应尽量采用相同初始化、数据顺序和计算条件。只看一次更新量能够理解步幅，却不能替代完整验证结果。</p>
-<h2 id="section-04">训练与评价</h2>
-<p>参数会更新，不代表模型已经学会判断新照片。你需要用未参与参数更新的图像观察它的表现，并在方案确定后留出一次独立评价。数据怎样分开、哪些错误值得看，将决定结果能说明什么。</p>
-<h3 id="section-04-01">训练、验证与测试</h3>
-<p>如果只让模型回答它刚练习过的照片，就难以知道它遇到新照片会怎样。我们要给练习、选择设置和最终评价留下不同的样本集合。 训练集用于计算梯度与更新参数，验证集用于比较设置及选择权重，测试集用于方案确定后的最终评价。它们承担不同作用。若不断根据测试分数改学习率、挑训练轮次或筛选样例，测试数据就已经参与了方案选择。</p>
-<p>使用 Oxford-IIIT Pet 时，保留官方测试部分，从 trainval 中建立自己的训练与验证划分，保存文件名和类别统计。猫狗两类应在各集合中出现，同一张图片的不同裁剪不能跨训练与测试。后续比较共用同一划分，避免把样本难度变化当成方法变化。</p>
-<p>验证选择规则在实验前写清，例如采用验证损失最低的权重。训练损失反映拟合训练目标的程度，验证损失和指标帮助观察对未参与更新样本的表现。记录曲线时保留实际数值、轮次、配置和权重路径，方便检查模型是在哪一轮被选中的。</p>
-<h3 id="section-04-02">过拟合、增强与迁移学习</h3>
-<p>训练照片越来越熟悉，新的照片却未必判断得更准。对照训练和验证表现，才能发现模型是否只记住了当前样本，以及图像增强可能解决什么。 模型可能记住训练照片中的细节，而没有形成对新图片同样有效的判断。训练表现持续改善、验证表现停滞或变差，是过拟合的常见迹象。也需要先排查两组数据的处理方式、类别组成和标签质量，不能见到差距就仅靠加深网络解决。</p>
-<p>数据增强在训练时改变图像，但应保留任务标签的含义。水平翻转通常不会把猫变成狗；过大的裁剪却可能把动物完全裁掉。颜色变化过强也可能产生与真实照片差别很大的输入。先看增强后的图，再决定是否合理；验证和测试采用稳定、预先确定的处理。</p>
-<details class="course-optional"><summary>更换模型时再读：迁移学习</summary><p>迁移学习使用在其他数据上学习过的参数作为起点。可以先固定部分特征层，只训练新的分类头，也可以进一步微调网络。预训练权重通常有明确的尺寸、颜色和标准化要求，需要一起读取。记录权重来源和哪些层被更新，才能解释它与从随机参数开始的模型有何不同。</p></details>
-<p>项目网络包含 BatchNorm，它在训练时使用当前批量的统计量，评价时使用训练保存的统计量。训练循环的 <code>model.train()</code> 与 <code>model.eval()</code> 控制这种状态；评价中的 no_grad 则关闭梯度记录。Dropout 是另一种训练时随机屏蔽部分数值的方法，本项目未使用。</p>
-<h3 id="section-04-03">分类指标与错误分析</h3>
-<p>假设 100 张照片判断对了 80 张，我们还不知道剩下 20 张错在哪里。把真实类别和预测类别交叉排列，就能看见猫被认成狗、狗被认成猫各有多少。 准确率等于正确预测数除以总样本数。假设测试集有 40 张猫和 60 张狗，模型把 35 张猫判为猫、5 张猫判为狗，把 45 张狗判为狗、15 张狗判为猫，准确率就是 (35+45)÷100=80%。单个准确率没有显示两类错误怎样分布，因此还要查看混淆矩阵。</p>
-<div aria-label="知识表格" class="course-table-wrap" role="region" tabindex="0"><table>
-<thead>
-<tr>
-<th>真实类别 / 预测类别</th>
-<th style="text-align: right;">猫</th>
-<th style="text-align: right;">狗</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>猫</td>
-<td style="text-align: right;">35</td>
-<td style="text-align: right;">5</td>
-</tr>
-<tr>
-<td>狗</td>
-<td style="text-align: right;">15</td>
-<td style="text-align: right;">45</td>
-</tr>
-</tbody>
-</table></div>
-<p>以狗为正类时，精确率是被预测为狗的照片中有多少真的是狗，即 45÷50=90%；召回率是真实狗照片中有多少被找出，即 45÷60=75%。F1 使用精确率与召回率的调和平均，本例约为 81.8%。更换正类会改变含义，需要把类别约定写清楚。</p>
-<p>若没有任何照片被预测为狗，狗的精确率分母为零；若测试中没有真实狗，召回率分母为零。知识练习把这类情况记为不可计算，同时报告分母。它们与实际测得的零精确率或零召回率不同。</p>
-<aside class="knowledge-practice" id="practice-02"><div><span class="card-kicker">Kaggle 知识练习</span><strong>分类评价与模型保存</strong><p>把人工类别序列画成混淆矩阵，修改一个预测并查看指标变化，再核对权重保存与恢复。</p></div><a class="solid-btn" href="https://www.kaggle.com/code/liuhanyu1007/kydw-member-training-02" rel="noopener" target="_blank">在 Kaggle 运行 ↗</a></aside><div class="practice-actions"><a class="plain-btn" download="" href="../downloads/kydw-member-training-02.ipynb">下载知识练习</a></div>
-<p>保留逐张预测后，可以查看同一种错误是否集中出现。先描述动物大小、遮挡、拍摄角度和背景等可见信息，再提出能够检查的解释。固定一组展示样例，并另行收集错误样例，能够同时看到稳定比较和具体问题。</p><figure class="knowledge-figure"><a aria-label="放大图解：人工算例：真实猫 40 张、狗 60 张，判断正确 35+45=80 张。每行表示真实类别，每列表示预测类别。" href="../assets/visual-learning/classification-confusion.png"><img alt="人工算例：真实猫 40 张、狗 60 张，判断正确 35+45=80 张。每行表示真实类别，每列表示预测类别。" loading="lazy" src="../assets/visual-learning/classification-confusion.png"/></a><figcaption>人工算例：真实猫 40 张、狗 60 张，判断正确 35+45=80 张。每行表示真实类别，每列表示预测类别。</figcaption></figure>
-<details class="course-optional"><summary>进一步理解模型分数与不确定性</summary><div class="course-optional-body"><h3 id="section-04-04">分数与不确定性</h3>
-<p>把一张羊的照片交给只有猫、狗两个选项的模型，它仍会给出两项分数。其中一项较高，只说明这两个选项中的相对选择，不能据此认定照片属于训练时的类别。 Softmax 给出较高分数，说明模型在当前类别之间偏向某个选择，并不自动说明这个选择可靠。一张羊的照片也会被两类模型强制分配给猫或狗，甚至出现很高分数。与训练来源不同的背景、画质或对象，都可能导致这种现象。</p>
-<p>照片本身模糊、动物被遮挡，以及模型未学到相关样式，都可能使判断困难。这些原因需要借助具体图像和额外评价区分。若要解释“预测 0.8 的照片是否约有八成正确”，还需要校准分析；仅凭一次输出无法确认这种对应。</p>
-<p>本次项目先保存模型分数、真实类别和样本编号，比较正确与错误照片的分数分布，并把观察写进结果说明。没有显著改善的实验也应保留，说明数据范围、运行次数及实际差异。这样既能检查自己的实现，也能为下一次比较提出具体问题。</p>
-<p></p>
-</div></details>
-<h2 id="tools-ppt">PPT 流程图与排版实践</h2><p>一张猫狗识别流程图需要同时画清图像的预测过程和训练中的标签支路。两页 PPT 分别呈现流程与结果，形状、文字和连接符保持可编辑。</p><p>排版练习可以使用下方给定材料完成，标准答案使用同一份材料。代码实践项目提交时，结果页换成自己运行得到的预测与指标。</p><h3 id="ppt-type">字体、字号与段落设置</h3>
-<p>同一页里，标题、流程标签和图注承担不同作用。可以固定三个字号：标题 32 pt，流程标签与正文 20 pt，图注 14 pt；中文用微软雅黑，英文和数字也可沿用同一字体，避免逐个文本框换字体。</p>
-<ol><li>选中标题文字，在“开始 → 字体”输入字体和字号，设置加粗。字号单位 pt 是磅，和页面尺寸里的厘米不同。</li><li>通过“插入 → 文本框”建立正文框。在“开始 → 段落”选择左对齐，行距设为 1.0—1.2 倍，段前 0、段后 6 pt。</li><li>复制已经设好的文本框，再改文字。选中一段示例文字，使用格式刷可以把字体和段落格式应用到另一段。</li><li>形状内文字使用水平与垂直居中。在“设置形状格式 → 文本选项 → 文本框”中检查内部边距，给文字两侧留下空间。</li></ol>
-<p>一个标签占三行，往往说明框太窄或句子太长。例如“通过已经训练完成的网络计算每一张图片所属的类别”可在框内写成“分类网络”，把具体解释放在图外。先调整文本和版面，再考虑字号。</p>
-<h3 id="ppt-writing">流程关系与结果文字</h3>
-<p>主线中的每个框对应一个对象或操作：RGB 图像、缩放与归一化、分类网络、类别分数、预测类别。类别分数和真实标签共同指向损失，损失用于计算梯度，优化器更新网络参数。标签支路使用另一种颜色，并标明“仅训练时使用”。</p>
-<p>结果页的标题指出正在比较什么。图表旁写样本数与一项可核对的观察，例如“12 条记录中 10 条分类正确”。混淆矩阵的行、列要分别注明真实类别和预测类别，图注说明数据来自哪里。</p>
-<p>颜色限定为绿色、深灰和一种训练支路色。同一种颜色在整页保持同一含义。结果图中更醒目的颜色用于强调具体错误或差异，不靠阴影、渐变和装饰图标表示算法关系。</p>
-<h3 id="section-05-01">画布、参考线与基本对象</h3>
-<p>现在要把照片如何经过模型、标签如何参与损失画成流程图。先给这些对象留出位置，再用连接符表示真实计算关系。 新建演示文稿，选择“设计 / Design → 幻灯片大小 / Slide Size → 宽屏 16:9”，再选择空白版式。宽屏适合投影和屏幕阅读。科研海报按任务要求另设画布尺寸。</p>
-<p>在“视图 / View”中打开标尺、网格线或参考线。先为左右页边距和标题底部设参照位置，给文字和图像留下共同边界。参考线只帮助排版，不会作为线条出现在最终 PDF 中。</p>
-<figure class="knowledge-figure office-figure" id="figure-ppt-size"><a aria-label="放大界面图：PowerPoint“设计 / Design → 幻灯片大小 / Slide Size”菜单中的“自定义幻灯片大小 / Custom Slide Size”。" href="../assets/office/ppt-size.png" target="_blank"><img alt="PowerPoint“设计 / Design → 幻灯片大小 / Slide Size”菜单中的“自定义幻灯片大小 / Custom Slide Size”。" height="201" loading="eager" src="../assets/office/ppt-size.png" style="aspect-ratio:168/201;width:168px;" width="168"/></a><figcaption><strong>PowerPoint“设计 / Design → 幻灯片大小 / Slide Size”菜单中的“自定义幻灯片大小 / Custom Slide Size”。</strong> PowerPoint 2016 for Windows 示例界面，英语界面。© Microsoft。来源：<a href="https://support.microsoft.com/en-us/powerpoint/change-the-size-of-your-powerpoint-slides" rel="noreferrer" target="_blank">Microsoft Support · Change the size of your PowerPoint slides</a>。<a href="../assets/office/ppt-size.png" target="_blank">查看原图 ↗</a></figcaption></figure>
-<p>形状、文本框、图片和图表是不同对象。形状可以容纳文字，并通过连接点接收连接符；图片适合展示真实样例；图表用于说明数值。先列出要表达的对象与关系，再选择相应类型，不需要把所有内容塞进同一种圆角矩形。</p>
-<h3 id="section-05-02">大小、复制与对齐</h3>
-<ol>
-<li>通过“插入 → 形状”放置一个矩形，在“形状格式 / Shape Format → 大小 / Size”输入宽 3.2 cm、高 1.4 cm。输入文字“图像张量”，并设置清楚的字体与填充色。</li>
-<li>按 Ctrl+D 复制矩形，分别改成“图像处理”“分类模型”“类别分数”等实际名称。复制能保持大小与样式，随后仍需要根据文字长度调整个别框。</li>
-<li>按住 Shift 逐个选择需要排列的框。在“形状格式 → 对齐 / Align”中选择“对齐所选对象”，再使用“顶端对齐”或“垂直居中”。前者对齐上边缘，后者对齐各框中心的高度。</li>
-<li>确定最左和最右的两个框的位置后，选中所有框并使用“横向分布 / Distribute Horizontally”。这样可以统一间隔。检查菜单是相对所选对象分布，还是相对整张幻灯片分布。</li>
-</ol>
-<figure class="knowledge-figure office-figure" id="figure-ppt-align"><a aria-label="放大界面图：格式 / Format → 对齐 / Align 菜单中包含边缘与中心对齐、横向与纵向分布，以及对齐所选对象等参照选项。" href="../assets/office/ppt-align.png" target="_blank"><img alt="格式 / Format → 对齐 / Align 菜单中包含边缘与中心对齐、横向与纵向分布，以及对齐所选对象等参照选项。" height="338" loading="eager" src="../assets/office/ppt-align.png" style="aspect-ratio:534/338;width:534px;" width="534"/></a><figcaption><strong>格式 / Format → 对齐 / Align 菜单中包含边缘与中心对齐、横向与纵向分布，以及对齐所选对象等参照选项。</strong> PowerPoint 2016 for Windows 示例界面，英语界面。© GCFGlobal / LearnFree。来源：<a href="https://www.learnfree.org/episode/powerpoint-2016/?id=16722" rel="noreferrer" target="_blank">GCFGlobal / LearnFree · PowerPoint 2016: Aligning, Ordering, and Grouping Objects</a>。<a href="../assets/office/ppt-align.png" target="_blank">查看原图 ↗</a></figcaption></figure>
-<p>流程图中的三个步骤具有同一层级，却因为框的大小和间距不同显得杂乱。把它们设成相同尺寸并对齐，读者才能顺着箭头看计算顺序。 “对齐”控制共同边界或中心线，“分布”控制间距。可以故意将中间一个框移偏，再分别使用两项命令，观察它们改变了什么。三个以上对象更容易看出分布的作用；只有两个对象时，通常直接确定两端位置更清楚。</p>
-<figure class="knowledge-figure office-figure" id="figure-ppt-object-size"><a aria-label="放大界面图：PowerPoint“图片工具—格式 / Picture Tools—Format”选项卡中的“大小 / Size”组，可直接输入对象高度和宽度。" href="../assets/office/ppt-object-size.png" target="_blank"><img alt="PowerPoint“图片工具—格式 / Picture Tools—Format”选项卡中的“大小 / Size”组，可直接输入对象高度和宽度。" height="144" loading="eager" src="../assets/office/ppt-object-size.png" style="aspect-ratio:289/144;width:289px;" width="289"/></a><figcaption><strong>PowerPoint“图片工具—格式 / Picture Tools—Format”选项卡中的“大小 / Size”组，可直接输入对象高度和宽度。</strong> Windows 版 Office 桌面界面示例（源图为旧版功能区样式），英语界面。© Microsoft。来源：<a href="https://support.microsoft.com/en-us/office/graphics-visuals/change-the-size-of-a-picture-shape-text-box-or-wordart" rel="noreferrer" target="_blank">Microsoft Support · Change the size of a picture, shape, text box, or WordArt</a>。<a href="../assets/office/ppt-object-size.png" target="_blank">查看原图 ↗</a></figcaption></figure>
-<p>上图显示图片的高度与宽度输入框。选中形状时，功能区名称会变为“形状格式”，仍可在大小组输入精确尺寸。图片保持纵横比，形状则按框中文字和排列空间设置宽高。</p>
-<h3 id="section-05-03">连接符、层级与组合</h3>
-<p>移动一个步骤框以后，箭头如果停留在原地，图中的关系就断开了。连接符和组合能让对象移动后仍保留需要的联系。 使用“插入 → 形状”中的直线或肘形连接符，将线端吸附到两个框的连接点，设置箭头方向。拖动一个框，检查连接符端点是否跟随。普通直线可以用来标注，但未吸附时不会保持对象关系。</p>
-<p>训练时，真实类别标签参与损失计算。流程图中应画出“类别分数”和“真实标签”共同指向损失，再标出参数更新；预测新照片时则只走图像输入和模型输出这条路径。箭头的含义比颜色或阴影更重要。</p>
-<figure class="knowledge-figure" id="figure-ppt-flow"><a aria-label="放大图解：PPT 绘图操作示意。先设置大小，再对齐、分布并连接对象。" href="../assets/diagrams/ppt-flow.svg" target="_blank"><img alt="PPT 绘图操作示意。先设置大小，再对齐、分布并连接对象。" height="500" loading="lazy" src="../assets/diagrams/ppt-flow.svg" style="aspect-ratio:1000.0/500.0;" width="1000"/></a><figcaption>PPT 绘图操作示意。先设置大小，再对齐、分布并连接对象。 <a href="../assets/diagrams/ppt-flow.svg" target="_blank">放大图解 ↗</a></figcaption></figure>
-<p>同时选择一组相关形状和连接符，按 Ctrl+G 组合；需要修改内部排列时按 Ctrl+Shift+G 取消组合。遮挡关系可通过“置于顶层 / Bring to Front”“置于底层 / Send to Back”调整。打开“选择窗格 / Selection Pane”，可以按名称选中被遮住的对象，并给对象改成有意义的名字。</p>
-<figure class="knowledge-figure office-figure" id="figure-ppt-group"><a aria-label="放大界面图：同时选中相关对象后，在格式 / Format 选项卡中选择组合 / Group → 组合 / Group。" href="../assets/office/ppt-group.png" target="_blank"><img alt="同时选中相关对象后，在格式 / Format 选项卡中选择组合 / Group → 组合 / Group。" height="189" loading="eager" src="../assets/office/ppt-group.png" style="aspect-ratio:463/189;width:463px;" width="463"/></a><figcaption><strong>同时选中相关对象后，在格式 / Format 选项卡中选择组合 / Group → 组合 / Group。</strong> PowerPoint 2016 for Windows 示例界面，英语界面。© GCFGlobal / LearnFree。来源：<a href="https://www.learnfree.org/episode/powerpoint-2016/?id=16722" rel="noreferrer" target="_blank">GCFGlobal / LearnFree · PowerPoint 2016: Aligning, Ordering, and Grouping Objects</a>。<a href="../assets/office/ppt-group.png" target="_blank">查看原图 ↗</a></figcaption></figure>
-<p>如果“组合”按钮为灰色，先检查是否至少选中了两个对象，以及其中是否含标题或内容占位符。可以通过“插入 → 文本框”或“插入 → 图片”建立普通对象，再重新选择。组合成功后，整组外围会出现一个共同的选择框。</p>
-<p><strong>就地练习：</strong> 把模型与其输出组成一组，移动到页面右侧，确认内部间距没有改变，再检查跨组连接线是否仍指向正确对象。删除装饰线时，通过选择窗格确认没有误删真正的数据连接。</p>
-<h3 id="section-05-04">图片裁剪、比例与结果页</h3>
-<p>展示原图和预测时，两幅图的比例与裁剪范围需要相同。若把一张照片压扁，读者看到的形状已经偏离原始结果。 排版任务的第二页使用给定照片和示例预测表；代码实践项目则放置自己的测试照片，标明真实类别、预测类别和样本编号，再配一张混淆矩阵或训练曲线。使用“插入 → 图片”导入文件，尽量直接采用生成图表的原始导出文件。</p>
-<p>在“图片格式 / Picture Format → 裁剪 / Crop”中调整可见区域。裁剪改变显示范围；拖拽图片侧边并取消纵横比约束会拉伸动物或坐标轴。统一多张样例的高度时，应保持各图的纵横比，必要时使用一致大小的裁剪框。</p>
-<p>先设标题、图像和图注的共同边界，再使用对齐与分布。图内字体在最终显示尺寸下仍要可读。若混淆矩阵缩小后数字太小，应在绘图程序中增加文字大小或减少不必要内容，再重新导出。用于解释模型结果的照片与图表保持真实，不通过颜色或比例调整制造更好的结果。</p>
-<h3 id="section-05-05">主题与文件导出</h3>
-<p>两页展示采用相同字体、字号、颜色与共同边界，阅读时更容易找到相同层级的信息。母版能够统一多页的共同设置，本次两页任务可直接沿用同一套格式。</p>
-<details class="course-optional"><summary>多页展示可用：幻灯片母版</summary><figure class="knowledge-figure office-figure" id="figure-ppt-master"><a aria-label="放大界面图：PowerPoint“视图 / View”选项卡中的“幻灯片母版 / Slide Master”入口。" href="../assets/office/ppt-master.png" target="_blank"><img alt="PowerPoint“视图 / View”选项卡中的“幻灯片母版 / Slide Master”入口。" height="156" loading="eager" src="../assets/office/ppt-master.png" style="aspect-ratio:493/156;width:493px;" width="493"/></a><figcaption><strong>PowerPoint“视图 / View”选项卡中的“幻灯片母版 / Slide Master”入口。</strong> PowerPoint 365 for Windows 示例界面，英语界面。© Microsoft。来源：<a href="https://support.microsoft.com/en-us/powerpoint/training/customize-a-slide-master" rel="noreferrer" target="_blank">Microsoft Support · Customize a slide master</a>。<a href="../assets/office/ppt-master.png" target="_blank">查看原图 ↗</a></figcaption></figure><p>在母版视图选中具体版式，调整占位符后关闭母版视图，再将这一版式应用到两张幻灯片。向其中一页添加长标题，观察它是否仍落在正确位置。母版适合管理共同元素，每页不同的实验图和结论仍放在普通视图编辑。</p></details>
-<aside aria-label="配套教程" class="tutorial-box"><p class="tutorial-title">配套教程 · 对齐、组合与母版</p><ul><li><a href="https://www.learnfree.org/episode/powerpoint-2016/?id=16722" rel="noreferrer" target="_blank"><span>GCFGlobal / LearnFree · 英语图文</span><b>PowerPoint 2016: Aligning, Ordering, and Grouping Objects ↗</b></a><p>阅读 Aligning objects、To distribute objects evenly 与 Grouping objects，练习对齐、分布、组合和图层顺序。</p></li><li><a href="https://support.microsoft.com/en-us/powerpoint/training/customize-a-slide-master" rel="noreferrer" target="_blank"><span>Microsoft Support · 英语图文</span><b>Customize a slide master ↗</b></a><p>学习统一版式中的共同元素；应用于项目海报或多页展示。</p></li></ul></aside>
-<p>最后保存 PPTX，检查形状、文字和连接符仍能编辑，再导出 PDF。打开 PDF 核对页边距、箭头、文字与图像清晰度。文件名包含项目或实验编号，方便将结果页与真实指标表对应。</p>
-<div aria-label="知识表格" class="course-table-wrap" role="region" tabindex="0"><table>
-<thead>
-<tr>
-<th>功能</th>
-<th>常用操作</th>
-<th>本次练习中的用途</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>复制对象</td>
-<td>Ctrl+D</td>
-<td>建立大小和样式一致的流程框</td>
-</tr>
-<tr>
-<td>多选</td>
-<td>Shift + 单击</td>
-<td>只选择准备对齐或组合的对象</td>
-</tr>
-<tr>
-<td>组合 / 取消组合</td>
-<td>Ctrl+G / Ctrl+Shift+G</td>
-<td>维护一组对象的相对位置</td>
-</tr>
-<tr>
-<td>撤销</td>
-<td>Ctrl+Z</td>
-<td>恢复误移动或误删除</td>
-</tr>
-<tr>
-<td>对齐与分布</td>
-<td>形状格式 → 对齐</td>
-<td>统一边界、中心线与间距</td>
-</tr>
-<tr>
-<td>选择被遮挡对象</td>
-<td>选择窗格</td>
-<td>检查重叠图形和连接符</td>
-</tr>
-</tbody>
-</table></div>
-<p></p>
-<p>流程图和结果页完成后，可以再使用 iSlide 的智能排版、快速对齐等设计工具调整版式。先在 PowerPoint 中保留可编辑的文字、形状与连接符；插件的功能与安装方式见 <a href="https://www.islide.cc/" rel="noreferrer" target="_blank">iSlide 官网</a>。</p>
-<h3 id="ppt-task">任务：两页猫狗识别展示</h3>
-<p>使用给定材料完成下面两页。预测 CSV 含 12 条人工构造的教学记录，用于练习统计和排版；照片来自 Oxford-IIIT Pet，图片不与这些虚构记录绑定。</p><div class="course-table-wrap" tabindex="0"><table><thead><tr><th>项目</th><th>明确要求</th></tr></thead><tbody><tr><td>页面</td><td>恰好 2 页；16:9，33.867 × 19.05 cm；四周至少留 1.2 cm。</td></tr><tr><td>第一页</td><td>5 个主流程对象，以及真实标签、交叉熵损失、参数更新支路；至少 1 句解释训练与预测的关系。</td></tr><tr><td>编辑性</td><td>主要对象用 PowerPoint 原生形状与文本，箭头用连接符；同层级框等高，使用对齐与横向分布。</td></tr><tr><td>第二页</td><td>根据 classification_predictions.csv 制作 2 × 2 混淆矩阵，计算准确率；注明行列含义、样本数与教学数据性质。放一张保留比例的猫狗照片并注明来源。</td></tr><tr><td>文字与颜色</td><td>标题 32 pt，正文及标签 20 pt，图注 14 pt；中文统一微软雅黑；最多两种强调色，其他文字用深灰。</td></tr><tr><td>提交</td><td>保存 姓名_猫狗识别_展示.pptx，并导出同名 PDF；两个文件放入 01_猫狗识别 文件夹。</td></tr></tbody></table></div><p>完整标准答案给出完成后的两页；注释版保留这两页，再增加两页说明字体、字号、对齐、连接关系和结果文字，备注区也可查看说明。代码实践项目中的真实结果无需与示例数字相同。</p><div class="practice-actions"><a class="solid-btn" download="" href="../downloads/office-reference/classification-slides-standard.pptx">下载完整标准答案</a><a class="outline-btn" download="" href="../downloads/office-reference/classification-slides-annotated.pptx">下载注释版</a><a class="outline-btn" download="" href="../downloads/office-reference/office-practice-data.zip">下载知识练习</a></div><figure class="knowledge-figure"><img alt="标准参考答案中的可编辑训练与预测流程图" height="720" loading="lazy" src="../assets/office-reference/ppt-flow-reference.png" width="1280"/><figcaption>标准答案第一页预览。下载 PPTX 后可选中单个形状、文字和连接符。</figcaption></figure><h2 id="section-06">代码实践项目：猫狗识别</h2>
-<p>代码实践项目已提供完整数据、图像检查、分类网络、训练循环和评价。数据读取中的 <code>SCALE</code> 连接第一章的范围缩放；网络中的 <code>NUM_CLASSES</code> 对应猫狗两个类别；<code>LOSS_FN</code> 与 <code>CLASS_AXIS</code> 对应本章的分类损失和类别轴。Notebook 中每个模块都紧跟一段说明和运行反馈。</p><p>运行结果出来后，用自己的预测制作<a href="#ppt-task">两页 PPT</a>；操作需要时可跳到<a href="#tools-ppt">画布、对象与排版教程</a>。代码与 PPT 属于同一个猫狗项目。</p>
-<p>完成两页可编辑展示，结果页使用自己的实际预测。<a href="#ppt-task">任务要求、完整答案与注释版</a>集中在上方。</p>
-<div class="practice-actions"><a class="solid-btn" href="https://www.kaggle.com/code/liuhanyu1007/kydw-project-01-cats-dogs" rel="noopener" target="_blank">打开代码实践项目 ↗</a><a class="outline-btn" download="" href="../downloads/kydw-project-01-cats-dogs.ipynb">下载 Notebook</a></div>
-<p>点击 Copy &amp; Edit 保存自己的副本。Notebook 中的 <code>...</code> 是待填位置；修改后运行所在代码块。前两个项目的标准答案链接放在各自 Notebook 的最后，供完成后对照。</p>
+<h3 id="section-01-02">特征与参数</h3>
+<p>模型本质上是一组将输入张量映射为预测结果的计算规则。规则中需要在训练阶段根据数据自动调整的数值称为参数（包括权重和偏置）；而由我们在训练前人为设定的控制项（如学习率、批量大小、训练轮数和网络层数）称为超参数。</p>
+<p>网络在逐层计算过程中，会将原始 RGB 像素转化为越来越适合分类的中间数值表示，这些中间表示统称为特征。需要注意，中间层的特征通道是模型通过数据学到的数值组合，通常没有一一对应的人类语义标签，不能主观将某一层直接等同于“识别猫耳朵”。</p>
+<details class="course-optional"><summary>机器学习与神经网络</summary><p>机器学习通过数据调整计算模型，深度学习主要使用多层神经网络来组织这些计算。它们常用于人工智能中的感知和预测任务。本课程以带标签图像为起点，逐项观察输入、参数和输出的关系。</p></details>
+<h3 id="section-01-03">神经元的加权计算</h3>
+<p>深度学习网络虽然庞大，但最基本的计算单元是单个神经元，其核心操作是对输入做加权求和并加上偏置。为了看清计算过程，假设只有两个输入 x₁=0.6、x₂=0.2，对应权重 w₁=0.5、w₂=-1，偏置 b=0.1，则加权和 z = 0.5× 0.6 - 1× 0.2 + 0.1 = 0.2。权重决定了各输入的影响方向和程度，例如 w₂ 为负，若将 x₂ 增大到 0.8，z 就会变为 -0.4。</p>
+
+<figure class="knowledge-figure" id="figure-neuron-relu"><a aria-label="放大图解：固定权重与偏置，只改变第二项输入，手算加权和，再观察 ReLU 的输出。图中数值为教学算例。" href="../assets/knowledge/neuron-relu.svg" target="_blank"><img alt="固定权重与偏置，只改变第二项输入，手算加权和，再观察 ReLU 的输出。图中数值为教学算例。" height="393" loading="lazy" src="../assets/knowledge/neuron-relu.svg" style="aspect-ratio:932.381953/393.383062;" width="932"></a><figcaption>固定权重与偏置，只改变第二项输入，手算加权和，再观察 ReLU 的输出。图中数值为教学算例。 <a href="../assets/knowledge/neuron-relu.svg" target="_blank">放大图解 ↗</a></figcaption></figure>
+<p>得到加权和 z 后，通常会经过一个激活函数。最常用的 ReLU 函数规则非常简单，即将负数置为 0，非负数保持不变。因此上述两个算例经过 ReLU 后的输出分别为 0.2 和 0。</p>
+<h3 id="section-01-04">激活函数与多层计算</h3>
+<p>之所以必须加入 ReLU，是因为单纯叠加多层线性加权求和，数学上依然等价于一层线性变换，表达能力有限。引入 ReLU 这类非线性变换后，多层网络才能组合出复杂的判别边界。</p>
+<figure class="knowledge-figure"><a aria-label="放大图解：ReLU 保留正的加权和，将负的加权和设为零" href="../assets/diagrams/relu-gate.svg" target="_blank"><img alt="ReLU 保留正的加权和，将负的加权和设为零" loading="lazy" src="../assets/diagrams/relu-gate.svg" width="960"></a><figcaption>沿用上面的同一组权重：只改变第二个输入，激活函数两侧的输出就不同。 <a href="../assets/diagrams/relu-gate.svg" target="_blank">放大图解 ↗</a></figcaption></figure>
+<p>这种分段规则让计算出现非线性。同样增加 0.1，输入从 −0.2 到 −0.1 时 ReLU 都输出 0，输入从 0.2 到 0.3 时输出则增加 0.1。把加权计算和这种变化交替连接起来，多层网络便能组合出更复杂的响应。</p>
+<p>下面曲线的横轴是输入 z，纵轴是函数输出。先沿 ReLU 越过零点，再切换 Sigmoid，观察它把输入平滑地映到 0—1。z=0 时 Sigmoid 为 0.5，较大的正数对应更接近 1 的值。Tanh 则把结果安排在 −1—1。</p>
+<section class="visual-lab" data-lab="activation"><p class="lab-kind">交互示意</p><h4>激活函数的数值变换</h4><p>先把输入调为负数，再越过零点。曲线上的橙点对应当前输入和输出，比较三种函数怎样改变同一个数。</p><canvas aria-label="激活函数输入输出曲线" height="300" role="img" width="600"></canvas><div class="lab-controls"><label>激活函数<select aria-label="激活函数"><option value="relu">ReLU</option><option value="sigmoid">Sigmoid</option><option value="tanh">Tanh</option></select></label><label>激活输入 z<input aria-label="激活输入 z" max="4" min="-4" step="0.1" type="range" value="0.2"></label></div><output aria-live="polite"></output><p class="lab-note">教学交互示意，数值和画面随操作实时计算。</p><noscript><p class="lab-fallback">启用 JavaScript 后可以操作本演示。</p></noscript></section>
+<p>将多个这样的全连接层首尾相连，就构成了多层感知机（MLP）。在全连接层中，每个输出都要连接上一层的全部输入。如果直接将一张 128×128×3 的照片展平为 49,152 维向量送入全连接层，不仅参数量会急剧膨胀，还会破坏像素原本的二维空间邻近关系。因此，处理图像任务时，我们需要引入专门针对二维网格设计的卷积神经网络。</p>
+<details class="course-optional"><summary>多层感知机</summary><p>由若干全连接层和激活函数构成的网络常称为多层感知机，简称 MLP。可以在<a href="https://zh.d2l.ai/chapter_multilayer-perceptrons/mlp.html">《动手学深度学习》的多层感知机一节</a>继续观察层与层的连接和参数数量。</p></details>
+<h2 id="section-02">卷积特征与类别输出</h2>
+<p>图像中的局部特征（如边缘、纹理）具有空间局部性，而且猫耳朵可能出现在照片的任意位置。卷积网络通过局部窗口扫描和权重共享，同时解决了全连接层参数过多和空间位置变化的问题。</p>
+<h3 id="section-02-01">局部窗口与共享权重</h3>
+<p>一处亮暗边缘可能出现在照片左侧，也可能出现在右侧。如果在每个位置使用同一组局部权重，就能用相同计算比较这些图案。卷积层采用这种方式，把一个小窗口沿行、列移动，在每处将窗口中的数与权重逐项相乘后求和。这个小权重阵列称为卷积核。</p>
+<p>先用单通道数表手算。把 1 至 25 按行放入 5×5 网格，窗口为 3×3，九个权重都取 1，偏置为 0。左上角覆盖 1、2、3、6、7、8、11、12、13，结果是 63。向右移动一格，窗口换为 2、3、4、7、8、9、12、13、14，结果是 72。窗口换了位置，采用的九个权重保持相同，这就是权重共享。</p>
+<figure class="knowledge-figure" id="figure-convolution-window"><a aria-label="放大图解：5×5 数值输入与 3×3 全 1 核的滑动计算。先核对左上窗口的 63，再沿行列计算完整输出。" href="../assets/knowledge/convolution-window.svg" target="_blank"><img alt="5×5 数值输入与 3×3 全 1 核的滑动计算。先核对左上窗口的 63，再沿行列计算完整输出。" height="475" loading="lazy" src="../assets/knowledge/convolution-window.svg" style="aspect-ratio:750.295618/474.540312;" width="750"></a><figcaption>5×5 数值输入与 3×3 全 1 核的滑动计算。先核对左上窗口的 63，再沿行列计算完整输出。 <a href="../assets/knowledge/convolution-window.svg" target="_blank">放大图解 ↗</a></figcaption></figure>
+<p>窗口沿行、列滑动遍历整张图后，最终生成 3×3 的输出网格。实际网络中的卷积核包含可学习的正负小数权重，你可以拖动下方滑块观察窗口移动与输出位置的对应关系。</p>
+<section class="visual-lab" data-lab="convolution"><p class="lab-kind">交互示意</p><h4>3×3 卷积窗口计算</h4><p>每个绿色位置对应一个卷积核元素。本例卷积核的 9 个数全为 1，先手算左上角，再移动窗口核对求和结果。</p><canvas aria-label="卷积窗口与输入数值" height="285" role="img" width="330"></canvas><div class="lab-controls"><label>卷积窗口位置<input aria-label="卷积窗口位置" max="8" min="0" step="1" type="range" value="0"></label></div><output aria-live="polite"></output><p class="lab-note">教学交互示意，数值和画面随操作实时计算。</p><noscript><p class="lab-fallback">启用 JavaScript 后可以操作本演示。</p></noscript></section>
+<h3 id="section-02-03">颜色通道与特征通道</h3>
+<p>RGB 照片的一个窗口包含红、绿、蓝三层。要计算一个输出位置，就为三层分别准备局部权重，把三个加权和相加，再加一个偏置。例如某处三个通道的加权和分别为 0.2、−0.1、0.4，偏置为 0.1，输出就是 0.6。整个位置移动过程中，三套权重一起移动。</p>
+<p>用另一组权重再做一次，就得到另一张响应图。项目第一层有 16 组这样的权重，因此输入的 3 个颜色通道变成 16 个特征通道。每个特征通道仍按空间位置排列，数值来自它自己的计算。3×3 窗口、3 个输入通道、16 个输出通道时，每组有 27 个权重和 1 个偏置，共 16×28=448 个参数。</p>
+<p>下面的真实猫照片来自知识练习01。这个较小的示例使用 8 个输出通道，图中选了其中 3 个。权重处于初始状态，伪彩色与色条展示各处响应大小。把图中的亮处与原图位置对照，可以看到不同权重组合产生的空间差异。</p>
+<figure class="knowledge-figure" id="figure-feature-channels"><a href="../assets/knowledge/untrained-feature-maps.png" target="_blank" aria-label="放大图解：真实猫照片经过知识练习的初始卷积与 ReLU，产生 8 个特征通道，此处展示其中 3 个。每层伪彩色表示该组权重计算出的响应强弱，颜色条给出对应数值。代码项目的第一层采用 16 个特征通道。照片来源：Oxford-IIIT Pet；图为知识练习的实际输出。"><img alt="真实猫照片经过知识练习的初始卷积与 ReLU，产生 8 个特征通道，此处展示其中 3 个。每层伪彩色表示该组权重计算出的响应强弱，颜色条给出对应数值。代码项目的第一层采用 16 个特征通道。照片来源：Oxford-IIIT Pet；图为知识练习的实际输出。" height="300" loading="lazy" src="../assets/knowledge/untrained-feature-maps.png" width="1200"></a><figcaption>真实猫照片经过知识练习的初始卷积与 ReLU，产生 8 个特征通道，此处展示其中 3 个。每层伪彩色表示该组权重计算出的响应强弱，颜色条给出对应数值。代码项目的第一层采用 16 个特征通道。照片来源：Oxford-IIIT Pet；图为知识练习的实际输出。</figcaption></figure>
+<h3 id="section-02-02">步长与填充</h3>
+<p>上面的窗口每次移动一格，称为步长 1。改为每次移动两格，5×5 输入上的 3×3 窗口只能放在四个起点，输出成为 2×2。步长决定输出采样的位置间隔。</p>
+<p>如果先在 5×5 输入周围补一圈 0，再用 3×3 窗口和步长 1，就得到 5×5 输出。这个操作称为填充。项目中的 3×3 卷积采用 padding=1、stride=1，因此卷积前后的高和宽相同，空间尺寸的减半由后面的池化完成。</p>
+<details class="course-optional"><summary>输出长度与感受野</summary><p>在这类卷积中，一条边的输出长度为 ⌊(输入长度+2×填充−核长度)÷步长⌋+1，符号 ⌊ ⌋ 表示向下取整。输入5、核3、填充0、步长2时，结果为2。把两个步长1的3×3卷积相接，第二层某个位置经过第一层的相邻位置，可以使用原图5×5范围的信息。这个结构上能影响输出的输入范围叫作感受野。</p><p>局部窗口的更多数值例子见<a href="https://zh.d2l.ai/chapter_convolutional-neural-networks/conv-layer.html">《动手学深度学习》的图像卷积一节</a>。</p></details>
+<h3 id="section-02-04">池化、展平与分类头</h3>
+<p>经过卷积提取出特征图后，网络通常会插入池化层（Pooling）来逐步缩小特征图的空间尺寸，降低计算量。例如 2×2 的最大池化会在每个 2×2 小区域内只保留最大值，使特征图的高和宽各减半。</p>
+<figure class="knowledge-figure"><a aria-label="放大图解：人工窗口中的最大池化和平均池化：输入与输出数值逐项对应。" href="../assets/visual-learning/pooling-values.png"><img alt="人工窗口中的最大池化和平均池化：输入与输出数值逐项对应。" loading="lazy" src="../assets/visual-learning/pooling-values.png"></a><figcaption>人工窗口中的最大池化和平均池化：输入与输出数值逐项对应。</figcaption></figure>
+<p>经过多层卷积与池化后，网络最后需要把三维特征图汇总为整张照片的类别分数。项目 01 的网络使用自适应平均池化加展平（<code>Flatten</code>），再接线性分类层，最终为每张图输出 <code>NUM_CLASSES</code>（猫、狗共 2 类）个分数。</p>
+<h3 id="project-network">猫狗项目的计算尺寸</h3>
+<p>代码项目保留了更多位置。它用三个卷积块处理图像，每块依次包含卷积、BatchNorm、ReLU 和最大池化。BatchNorm 根据一组中间数值的统计调整它们的尺度，下面每个“卷积块”箭头都已经包含池化，所示高和宽因此减半。</p>
+<div class="course-table-wrap" tabindex="0"><table><thead><tr><th>操作</th><th>输出形状</th><th>留下的内容</th></tr></thead><tbody>
+<tr><td>输入图片</td><td>[B,3,128,128]</td><td>每张照片的 RGB</td></tr>
+<tr><td>第一个卷积块</td><td>[B,16,64,64]</td><td>16 层局部响应</td></tr>
+<tr><td>第二个卷积块</td><td>[B,32,32,32]</td><td>32 层组合特征</td></tr>
+<tr><td>第三个卷积块</td><td>[B,64,16,16]</td><td>64 层空间特征</td></tr>
+<tr><td>AdaptiveAvgPool2d(4)</td><td>[B,64,4,4]</td><td>每层保留 4×4 个区域均值</td></tr>
+<tr><td>Flatten</td><td>[B,1024]</td><td>每张图的 64×4×4 个数排成一行</td></tr>
+<tr><td>Linear 与 ReLU</td><td>[B,64]</td><td>64 项加权组合</td></tr>
+<tr><td>最后一个 Linear</td><td>[B,2]</td><td>猫、狗两个原始分数</td></tr>
+</tbody></table></div>
+<p>AdaptiveAvgPool2d(4) 为每个通道留下 4×4 个区域均值。它把前面的空间响应整理为固定大小，展平后每张图有 64×4×4=1024 个数。最后两列固定按猫、狗排列；第 k 行仍属于输入的第 k 张照片。初次运行沿用这套结构，逐层对照形状即可。</p>
+<h2 id="section-03">分类损失与参数更新</h2>
+<p>搭好网络结构后，随机初始化的参数并不能正确分辨猫狗。接下来需要建立“衡量误差—计算梯度—更新参数”的学习闭环。</p>
+<h3 id="section-03-01">类别分数与交叉熵</h3>
+<p>分类网络最后一层直接输出的原始分数称为 <code>logits</code>（形状为 <code>[B, 2]</code>），可以是任意实数。预测阶段只需比较哪一列分数更大（对应项目 01 代码中的 <code>CLASS_AXIS</code>）；若需要以概率形式展示模型倾向，可通过 Softmax 将两个分数转换为和为 1 的相对概率。</p>
+<figure class="knowledge-figure"><a aria-label="放大图解：四张照片与标签按相同顺序排列，模型计算出的四行分数也沿用这个顺序。猫标签为 0，狗标签为 1。照片来源：Oxford-IIIT Pet。" href="../assets/visual-learning/batch-labels.png"><img alt="四张照片与标签按相同顺序排列，模型计算出的四行分数也沿用这个顺序。猫标签为 0，狗标签为 1。照片来源：Oxford-IIIT Pet。" loading="lazy" src="../assets/visual-learning/batch-labels.png"></a><figcaption>四张照片与标签按相同顺序排列，模型计算出的四行分数也沿用这个顺序。猫标签为 0，狗标签为 1。照片来源：Oxford-IIIT Pet。</figcaption></figure>
+<p>显示模型对两个类别的倾向时，常把 logits 转成两项相加为 1 的数，这项转换叫作 Softmax。它先对各项取指数，再除以指数之和。指数函数把每个分数换成正数，较大的分数得到较大的值；在这个例子里，e¹约为 2.718，e²约为 7.389，除以总和 10.107 后得到 (0.269,0.731)。</p>
+<p>训练阶段使用交叉熵损失（Cross-Entropy Loss）来衡量预测分数与真实标签的差距。真实类别对应的概率越低，损失值越大；例如模型预测狗的概率为 0.731，当真实标签是狗时损失约为 0.313，若真实标签是猫则损失会骤增至约 1.313。</p>
+<figure class="knowledge-figure"><a aria-label="放大图解：人工分类分数经过 Softmax 后形成两项相对概率；真实标签为狗时，交叉熵取对应概率。" href="../assets/visual-learning/softmax-values.png"><img alt="人工分类分数经过 Softmax 后形成两项相对概率；真实标签为狗时，交叉熵取对应概率。" loading="lazy" src="../assets/visual-learning/softmax-values.png"></a><figcaption>人工分类分数经过 Softmax 后形成两项相对概率；真实标签为狗时，交叉熵取对应概率。</figcaption></figure>
+<p>在项目 01 的代码中，我们直接将未经过 Softmax 的原始 <code>logits</code> 和整数标签传给 <code>F.cross_entropy</code>（即代码中的待填项 <code>LOSS_FN</code>），函数内部会自动完成数值稳定的 Softmax 与交叉熵计算，因此网络末尾不需要手动添加 Softmax 层。</p>
+
+<figure class="knowledge-figure" id="figure-classification-flow"><a aria-label="放大图解：分类的输入、模型和输出；真实标签用于计算训练损失。" href="../assets/diagrams/classification-flow.svg" target="_blank"><img alt="分类的输入、模型和输出；真实标签用于计算训练损失。" height="530" loading="lazy" src="../assets/diagrams/classification-flow.svg" style="aspect-ratio:1000.0/530.0;" width="1000"></a><figcaption>分类的输入、模型和输出；真实标签用于计算训练损失。 <a href="../assets/diagrams/classification-flow.svg" target="_blank">放大图解 ↗</a></figcaption></figure>
+<h3 id="section-03-02">损失变化与更新方向</h3>
+<p>参数怎样改变才能让损失降低，可以先从小幅试探看起。令一个参数 w=1，希望它接近 3，用平方误差 (w−3)²计算距离，结果为4。把w增加0.01，误差变为3.9601，损失变化除以参数变化得到 (3.9601−4)÷0.01=−3.99。这个负值说明在当前位置增加w，会使损失下降。</p>
+<p>把试探步子缩小，会接近这里的梯度−4。更新时采用“参数减去学习率乘梯度”，学习率为0.1时，w变为1−0.1×(−4)=1.4，新误差为2.56。学习率控制这一次沿所选方向移动多少。下面曲线把更新前后的两个位置标在同一个损失函数上。</p>
+<figure class="knowledge-figure"><a aria-label="放大图解：单参数的人工损失曲线：初值 w=1，学习率 0.1，更新到 w=1.4；误差由 4 降为 2.56。" href="../assets/visual-learning/gradient-update.png"><img alt="单参数的人工损失曲线：初值 w=1，学习率 0.1，更新到 w=1.4；误差由 4 降为 2.56。" loading="lazy" src="../assets/visual-learning/gradient-update.png"></a><figcaption>单参数的人工损失曲线：初值 w=1，学习率 0.1，更新到 w=1.4；误差由 4 降为 2.56。</figcaption></figure>
+<p>在分类网络里，每个权重也会影响最终交叉熵。PyTorch 记录图像到分数、分数到损失的计算关系，<code>loss.backward()</code> 沿这些关系计算各参数的梯度。<code>optimizer.step()</code> 再依据梯度改变参数。每批训练还先执行 <code>zero_grad()</code>，清空上次保存的梯度，以当前批量重新计算。</p>
+<h3 id="classifier-example">四幅小图的分类计算</h3>
+<p>下面用四幅2×2灰度图连接特征、分数、标签和更新。类别0表示左侧较亮，类别1表示右侧较亮。取“右侧均值减左侧均值”作为特征，四张图得到 x=[−1,−0.6,0.6,1]，标签为[0,0,1,1]。用 z=w×x+b 计算分数，并将两类 logits 写成[0,z]。</p>
+<p>初始w=0、b=0，四张图的两项概率都为(0.5,0.5)，平均交叉熵为0.693147。先把w小幅增加到0.01，平均交叉熵变为0.689156；差商约为(0.689156−0.693147)÷0.01=−0.3991。这与在起点计算得到的梯度−0.4接近，所以这次更新会增加w。学习率为0.5时，w从0变为0.2，平均损失降至约0.6165。</p>
+<p>这组特征也可看成一次覆盖四格的加权计算，左右两列权重分别为−0.5、0.5。如果改用四个0.25，得到的是整图均值，四幅图都会得到0.5。此时类别相反的图片却交给分类头相同的特征，后面的相同计算也会给出相同答案。两种特征的比较，能直接观察保留哪些空间信息对分类有影响。</p>
+<section class="adv-lab" id="classifier-lab" data-adv-lab="classifier"><p class="adv-kicker">浏览器练习</p><h2>小图分类的计算流程</h2><p>下面沿用刚才的四幅人工灰度图，类别 0 为左侧较亮，类别 1 为右侧较亮。界面会重新计算每次更新的参数、概率和平均交叉熵，可以逐次与手算结果核对。</p><div class="adv-grid two" data-patterns aria-label="四幅人工训练图像"></div><div class="adv-flow" role="group" aria-label="微型分类器的实际计算路径"><div><b>① 四格图像</b><span>每张含 4 个灰度值，空间位置已知</span></div><div><b>② 固定特征 x</b><span>右侧均值 − 左侧均值；或整图均值</span></div><div><b>③ 分数 z</b><span>z = w×x+b；两个 logits 为 [0,z]</span></div><div><b>④ 分数与标签</b><span>Softmax → 交叉熵 → 梯度 → 更新 w、b</span></div></div><p>选择左右差或整图均值，会改变四幅图送入分类头的特征。两种设置都从 w=0、b=0 开始，固定特征的计算方式，更新后面的 w 和 b。</p><ol><li>重置后先手算样本 4 的 x。点击“一次更新”，检查 w 从 0 变成 0.2、b 仍为 0。</li><li>再训练 20 次，观察损失与四个输出分数。移动“新样本特征”滑块，确认参数及更新次数不变。</li><li>选择“整图均值”，参数会回到相同起点。用同样学习率训练 21 次，比较四张图的特征与输出。</li><li>恢复左右差，分别用学习率 0.1 与 0.5 从零训练 20 次，记录这四幅图在相同更新次数下的损失。</li></ol><div class="adv-controls"><label>固定特征<select data-feature><option value="edge">右侧均值 − 左侧均值</option><option value="mean">整图均值</option></select></label><label>学习率<input data-lr type="number" value="0.5" min="0.01" max="2" step="0.01"></label></div><p>四个特征 x：<strong data-feature-values></strong></p><p>四个类别 1 概率：<strong data-probabilities></strong></p><div class="adv-actions"><button data-step="1" type="button">一次更新</button><button data-step="20" type="button">再训练 20 次</button><button data-reset type="button">重置全部条件</button></div><div class="adv-grid"><div class="adv-metric"><span>真实更新次数</span><strong data-count></strong></div><div class="adv-metric"><span>四样本平均交叉熵</span><strong data-loss></strong></div><div class="adv-metric"><span>训练集准确率</span><strong data-accuracy></strong></div></div><p class="adv-record" data-weights></p><svg class="adv-chart" viewBox="0 0 580 210" role="img" aria-labelledby="classifier-chart-title classifier-chart-desc"><title id="classifier-chart-title">实际计算的训练损失</title><desc id="classifier-chart-desc" data-chart-desc></desc><path d="M45 20V170H555" class="axis"></path><path d="M45 30H555" class="guide"></path><text x="5" y="35">1.0</text><text x="12" y="175">0</text><text x="42" y="195">0</text><text x="540" y="195" text-anchor="end" data-chart-end></text><polyline data-loss-line class="curve"></polyline></svg><output class="adv-live" data-status aria-live="polite"></output><div class="adv-controls"><label>新样本特征 x：仅用于推理<input data-infer type="range" min="-1" max="1" step=".05" value=".6"></label></div><output class="adv-live" data-infer-out aria-live="polite"></output><details class="adv-answer"><summary>首次参数更新与特征差异</summary><p>左右差给出 [−1,−0.6,0.6,1]。初始两个 logits 都是 0，类别 1 分数 p=0.5，平均交叉熵 ln(2)≈0.6931。w 的梯度是四个 (p−y)×x 的均值，即 (−0.5−0.3−0.3−0.5)÷4=−0.4。学习率 0.5，所以新 w=0−0.5×(−0.4)=0.2；偏置梯度为 0。</p><p>更新后，样本 4 的 z=0.2，类别 1 概率约 0.5498，判断为右亮类。四图准确率此时达到 100%，平均交叉熵约 0.6165。继续更新，正确类别的概率还会增大，因而损失仍有下降空间。</p><p>改用整图均值后，四个特征都等于 0.5。相同的 x 得到相同输出，两幅左亮图与两幅右亮图在初始位置给出的梯度相互抵消。左右差把位置关系保存在正负号里，因此能够支持这次分类。</p></details><details class="adv-answer"><summary>浏览器计算与 PyTorch 实现</summary><p>二分类 Softmax([0,z]) 的第二项等于 sigmoid(z)。这里损失直接用稳定公式 max(z,0)−y×z+ln(1+exp(−|z|))，避免大数指数溢出；权重梯度为 mean((p−y)×x)，偏置梯度为 mean(p−y)。每次更新用当前参数重新计算全部四个样本，再减去学习率乘梯度。最多更新 200 次。</p><p>真实项目用 [B,2] 的 logits 和 [B] 的整数标签计算交叉熵，库会处理数值稳定性。浏览器展示的分数用于阅读，交叉熵接收原始 logits。API 依据：<a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.CrossEntropyLoss.html">PyTorch CrossEntropyLoss</a>。</p></details><noscript><p>交互需要 JavaScript；上方核对项保留完整数值与算法。</p></noscript></section>
+<p>真实照片的知识练习用一个小型卷积网络重复这条过程。它先显示未训练的分数与特征图，再恢复相同初始参数，计算梯度和一次更新。比较学习率时仍从同一组初值开始，这样参数变化量的差别就对应这次改变。</p>
+<aside class="knowledge-practice" id="practice-01"><div><span class="card-kicker">Kaggle 知识练习</span><strong>分类分数与参数更新</strong><p>逐项计算神经元、激活函数、卷积、池化和类别分数，再用同一批照片观察一次参数更新。</p></div><a class="solid-btn" href="https://www.kaggle.com/code/liuhanyu1007/kydw-member-training-01" rel="noopener" target="_blank">在 Kaggle 运行 ↗</a></aside>
+<div class="practice-actions"><a class="plain-btn" download="" href="../downloads/kydw-member-training-01.ipynb">下载知识练习</a></div>
+<p class="adv-source">自动求导与运算关系可查阅<a href="https://docs.pytorch.org/tutorials/beginner/basics/autogradqs_tutorial.html">PyTorch 自动求导教程</a>。</p>
+<h2 id="section-04">训练运行与测试评价</h2>
+<h3 id="section-03-03">批量、轮次与优化器</h3>
+<p>参数更新的具体策略由优化器执行，本课程统一采用常用的 Adam 优化器。代码开头有三个核心超参数：学习率 <code>LR</code> 控制单步更新幅度，批量大小 <code>BATCH</code> 控制每次并行处理的图片数，轮数 <code>EPOCHS</code> 控制完整遍历训练集的次数。初次运行请保持默认值。</p>
+
+<details class="course-optional"><summary>Adam 的更新尺度</summary><p>Adam为每个参数保存梯度和平方梯度的移动统计，再结合学习率调整步幅。学习率较大时移动更快，也更容易越过低损失区域；较小时每次变化较小。研究这项设置时，保留相同初始参数、数据划分和训练预算，比较各自的验证结果。</p></details>
+<p>学习率过大容易导致损失剧烈震荡甚至发散，过小则会使收敛极其缓慢。注意一个 epoch 代表遍历完整个训练集，包含若干个按 batch 进行的参数更新步（step）。</p>
+<h3 id="section-04-01">训练、验证与权重保存</h3>
+<p>我们通常将数据划分为三个互不重叠的集合：训练集用于计算梯度并更新参数，验证集用于在训练过程中监控泛化表现并挑选最佳权重，测试集则严格留到所有方案确定后做最终评价。如果反复根据测试集分数调参，测试集就失去了客观评估的意义。</p>
+<p>本项目保留 Oxford-IIIT Pet 的官方测试集，仅从官方 <code>trainval</code> 中按类别比例划分出 20% 作为验证集，并在训练中自动保存验证损失最低的一轮权重（<code>best.pt</code>）。</p>
+<p>模型的运行状态也随阶段切换。BatchNorm在训练时使用当前批量的统计，并积累用于评价的统计。<code>model.train()</code>启用训练状态，<code>model.eval()</code>使用评价状态；<code>no_grad()</code>则关闭梯度记录，节省评价所需的计算资源。测试时采用eval与no_grad，读取固定权重完成预测。</p>
+<h3 id="section-04-02">图像增强与受控比较</h3>
+<p>当训练损失持续下降而验证损失开始回升时，说明模型出现了过拟合，即过度记住了训练集的局部细节而丧失了泛化能力。数据增强是缓解过拟合的常用手段，例如对训练照片进行随机水平翻转（不会改变猫狗类别，但增加了样本多样性）。项目 01 将通过 A（无翻转）与 B（0.5 概率水平翻转）的对照实验来观察增强的实际效果。</p>
+
+<p>这种一次只改变所研究因素的安排称为受控比较。完成两组训练后，结果对应当前这些条件下的观察。随机种子使初始化和抽样更容易复查，实际运行次数和设置一起保存在结果中。</p>
+<details class="course-optional"><summary>预训练参数与输入处理</summary><p>迁移学习使用在其他数据上得到的参数作为起点，可以先固定部分层，只训练新分类头，再进一步微调。所选权重通常附带输入尺寸、颜色次序和标准化参数。若采用“减均值、除标准差”的通道处理，就保存这些参照，让训练、验证和测试采用同一规则。当前猫狗项目从随机参数开始，使用0—1 RGB。</p></details>
+<h3 id="section-04-03">混淆矩阵与错误照片</h3>
+<p>假设测试集有40张猫和60张狗，模型把35张猫判为猫、5张猫判为狗，把45张狗判为狗、15张狗判为猫。共判断正确35+45=80张，准确率为80÷100=80%。将真实类别放在行、预测类别放在列，就得到混淆矩阵，能够分别查看两种误判。</p>
+<figure class="knowledge-figure"><a aria-label="放大图解：人工算例：真实猫 40 张、狗 60 张，判断正确 35+45=80 张。每行表示真实类别，每列表示预测类别。" href="../assets/visual-learning/classification-confusion.png"><img alt="人工算例：真实猫 40 张、狗 60 张，判断正确 35+45=80 张。每行表示真实类别，每列表示预测类别。" loading="lazy" src="../assets/visual-learning/classification-confusion.png"></a><figcaption>人工算例：真实猫 40 张、狗 60 张，判断正确 35+45=80 张。每行表示真实类别，每列表示预测类别。</figcaption></figure>
+<p>以狗为正类时，精确率（预测为狗的样本中真正是狗的比例）为 45÷ 50 = 90%，召回率（真实狗中被成功找出的比例）为 45÷ 60 = 75%，F1 为两者的调和平均（约 81.8%）。除了看指标，保存逐张预测并检查错误样例（如遮挡、拍摄角度或背景干扰）往往能提供更有价值的改进线索。</p>
+
+<p>知识练习02提供人工类别序列，修改一个预测后，可以看到混淆矩阵中两个格子的数量一起变化。随后保存并重新载入一个示例模型，用相同输入核对两次输出，学习权重文件的用法。</p>
+<aside class="knowledge-practice" id="practice-02"><div><span class="card-kicker">Kaggle 知识练习</span><strong>分类评价与模型保存</strong><p>把人工类别序列画成混淆矩阵，修改一个预测并查看指标变化，再核对权重保存与恢复。</p></div><a class="solid-btn" href="https://www.kaggle.com/code/liuhanyu1007/kydw-member-training-02" rel="noopener" target="_blank">在 Kaggle 运行 ↗</a></aside>
+<div class="practice-actions"><a class="plain-btn" download="" href="../downloads/kydw-member-training-02.ipynb">下载知识练习</a></div>
+<p>在真实项目里，<code>predictions.csv</code>保留样本编号、真实类别和预测类别。从其中一条误判记录打开照片，观察动物大小、遮挡、拍摄方向与背景，再找是否有同类现象。这些具体照片给整体准确率补上了可查看的细节。</p>
+<details class="course-optional"><summary>类别概率与新来源图片</summary><h3 id="section-04-04">模型分数的解释</h3><p>Softmax描述当前猫、狗两个选项之间的相对倾向。把羊的照片放进这个模型，它也会输出两项数值；查看新来源数据时，需要先确认实际对象和任务类别是否相符。如果要检验“概率为0.8的照片是否约八成正确”，可以收集许多这样的预测，与实际正确比例比较，这类分析称为校准。</p></details>
+<h2 id="section-06">猫狗分类代码项目</h2>
+<p>现在可以进入项目 01 的代码实践。Notebook 已提供完整的数据加载、网络结构与训练框架，你只需结合前两章的知识补全 <code>SCALE</code>、<code>NUM_CLASSES</code>、<code>LOSS_FN</code> 和 <code>CLASS_AXIS</code> 四处待填项（标记为 <code>...</code>）。</p>
+<p>点击 Copy &amp; Edit 保存个人副本后按顺序运行，拿到 A、B 两种方案的实测结果后，按下方<a href="#ppt-task">两页 PPT 任务要求</a>完成流程图与结果页。项目标准答案链接附在 Notebook 末尾，供完成后对照。</p>
+<section id="framework-bridge"><h3>数据对象与代码单元格</h3>
+<p>项目已经提供网络和训练循环，需要补全的是图像除数、类别数量、损失函数和类别方向。<code>PetDataset</code>按编号读取一张照片、标签和ID，<code>DataLoader</code>把多张样本组成一批，模型再计算这一批的两列分数。代码中的 <code>class</code>把这类对象以及它能执行的操作集中定义；先沿输入与返回值读这些现成定义，就能找到每步处理的对象。</p>
+<p>项目网络写在 <code>make_model()</code>中，调用它会建立一组层和参数。运行 <code>model(images)</code>时，这些层依次处理图片，得到 <code>[B,2]</code>。代码里的 <code>...</code>标出待填设置，旁边的说明给出了它与本章概念的对应关系。</p></section>
+<div class="practice-actions"><a class="solid-btn" href="https://www.kaggle.com/code/liuhanyu1007/kydw-project-01-cats-dogs" rel="noopener" target="_blank">打开代码实践项目 ↗</a><a class="plain-btn" download href="../downloads/kydw-project-01-cats-dogs.ipynb">下载 Notebook</a></div>
+<section class="adv-task" id="classification-task"><h3>项目运行与结果核对</h3>
+<p>点击 Copy &amp; Edit 保存副本，第一次保持 <code>RUN_TRAINING=False</code>。这样可以先读取数据、显示照片并检查各模块；补全后再打开训练开关。</p>
+<ol><li>从准备格运行到图像显示，核对照片、标签、尺寸和保存的划分。读取species映射后的标签为0或1。</li><li>补全输入除数与类别数量，打印图像 <code>[B,3,H,W]</code> 和输出 <code>[B,2]</code>。同一行分数始终对应同一张照片。</li><li>填写交叉熵函数与类别所在方向。在<a href="#practice-01">知识练习 01</a>的一次更新格查看打印出的损失和参数变化，再回到项目核对 <code>LOSS_FN</code> 与 <code>CLASS_AXIS</code>。</li><li>将 <code>RUN_TRAINING</code>改为True，从准备格顺序重跑。等待A、B的每轮日志结束，查看各自的 <code>history.csv</code>、<code>config.json</code>与 <code>best.pt</code>。</li><li>运行评价格，打开 <code>predictions.csv</code>，用一条ID找到对应错误照片，再用完整记录复算准确率。两组结果用相同ID对齐，比较哪些判断发生了变化。</li></ol>
+<p>Kaggle的Output或Files区域中可找到输出目录，通常是 <code>/kaggle/working</code>。下载自己的Notebook、划分、配置和主要图表后，再进行新的训练；重新运行训练格会创建新的A/B模型并覆盖同名结果。项目末尾提供完整参考版本，供完成后比较实现。</p>
+<details class="adv-answer"><summary>运行问题的定位</summary><p>标签越界时查看species是否已由1/2映为0/1；输入颜色异常时查看范围与排列；评价时数值反复变化则查看eval状态与固定处理。NameError通常对应尚未运行的定义格，提示仍有省略号时回到相应设置。显存不足可以减小BATCH，并让A/B使用相同的新设置。</p></details>
+<p>把真实结果用于两页展示，第一页解释计算过程，第二页说明预测与错误。代码、结果和展示放在同一个猫狗项目文件夹中。</p></section>
+<h2 id="tools-ppt">流程图与结果页</h2>
+<h3 id="ppt-writing">计算关系与结果内容</h3>
+<p>先用自己的项目确定两页要表达的内容。第一页从RGB图像开始，经过缩放与范围转换、分类网络、类别分数，到预测类别。训练时还有一条标签支路，与类别分数一起进入交叉熵损失，再由梯度和优化器更新网络参数。把这条支路另设一种颜色，并标明训练用途，读者就能顺着箭头复述计算。</p>
+<p>第二页用自己的预测表制作混淆矩阵，标明行是真实类别、列是预测类别。旁边放一张具有样本编号的照片，以及能够从表中重算的准确率和样本数。标题直接写出正在比较的设置，正文用具体数字说明差异，再指向一处实际错误。</p>
+<h3 id="section-05-01">画布与页面对象</h3>
+<p>新建演示文稿，选择“设计 / Design → 幻灯片大小 / Slide Size → 宽屏 16:9”并使用空白版式，以便清晰排布模型前向预测与训练反向更新两条路径。打开“视图”中的标尺和参考线，为四周至少1.2厘米的留白与标题底边安排共同位置。页面大小确定后，再放流程框和图片。</p>
+<figure class="knowledge-figure office-figure" id="figure-ppt-size"><a aria-label="放大界面图：PowerPoint“设计 / Design → 幻灯片大小 / Slide Size”菜单中的“自定义幻灯片大小 / Custom Slide Size”。" href="../assets/office/ppt-size.png" target="_blank"><img alt="PowerPoint“设计 / Design → 幻灯片大小 / Slide Size”菜单中的“自定义幻灯片大小 / Custom Slide Size”。" height="201" loading="eager" src="../assets/office/ppt-size.png" style="aspect-ratio:168/201;width:168px;" width="168"></a><figcaption><strong>PowerPoint“设计 / Design → 幻灯片大小 / Slide Size”菜单中的“自定义幻灯片大小 / Custom Slide Size”。</strong> PowerPoint 2016 for Windows 示例界面，英语界面。© Microsoft。来源：<a href="https://support.microsoft.com/en-us/powerpoint/change-the-size-of-your-powerpoint-slides" rel="noreferrer" target="_blank">Microsoft Support · Change the size of your PowerPoint slides</a>。<a href="../assets/office/ppt-size.png" target="_blank">查看原图 ↗</a></figcaption></figure>
+<p>流程步骤用原生形状，解释文字用文本框，照片和计算图分别作为图片插入。给图像输入、网络和类别输出各留一个位置，再为下方标签与损失支路安排空间。参考线帮助各对象对齐，导出时只留下实际内容。</p>
+<h3 id="ppt-type">文字层级与段落</h3>
+<p>先固定标题、流程标签和图注三种文字层级，分别使用32、20、14磅。中文统一微软雅黑，英文和数字保持一致字体。通过“开始 → 字体”输入字号，标题加粗；正文左对齐，段后6磅，行距约1.0—1.2倍。形状内的短标签可以水平、垂直居中。</p>
+<p>设好第一个文本框后复制它，再修改文字，能够保持同级标签的样式。框内用“分类网络”这类简短对象名，详细解释放到图注中；文字长度和框宽一起调整，会比逐个缩小字号更容易维持层级。</p>
+<h3 id="section-05-02">对象大小与对齐</h3>
+<ol><li>用“插入 → 形状”建立矩形，在“形状格式 → 大小”输入宽3.2厘米、高1.4厘米，填入一个流程名称。</li><li>按Ctrl+D复制为相同层级的几个步骤，修改文字后按需要调整共同宽度。</li><li>按住Shift选择这些框，在“对齐”菜单选择“对齐所选对象”，再做顶端对齐或垂直居中。</li><li>先放好最左和最右的框，选择整组使用“横向分布”，统一各步间距。</li></ol>
+<figure class="knowledge-figure office-figure" id="figure-ppt-align"><a aria-label="放大界面图：格式 / Format → 对齐 / Align 菜单中包含边缘与中心对齐、横向与纵向分布，以及对齐所选对象等参照选项。" href="../assets/office/ppt-align.png" target="_blank"><img alt="格式 / Format → 对齐 / Align 菜单中包含边缘与中心对齐、横向与纵向分布，以及对齐所选对象等参照选项。" height="338" loading="eager" src="../assets/office/ppt-align.png" style="aspect-ratio:534/338;width:534px;" width="534"></a><figcaption><strong>格式 / Format → 对齐 / Align 菜单中包含边缘与中心对齐、横向与纵向分布，以及对齐所选对象等参照选项。</strong> PowerPoint 2016 for Windows 示例界面，英语界面。© GCFGlobal / LearnFree。来源：<a href="https://www.learnfree.org/episode/powerpoint-2016/?id=16722" rel="noreferrer" target="_blank">GCFGlobal / LearnFree · PowerPoint 2016: Aligning, Ordering, and Grouping Objects</a>。<a href="../assets/office/ppt-align.png" target="_blank">查看原图 ↗</a></figcaption></figure>
+<p>为了避免流程图因框体大小和间距不一显得杂乱，需要区分“对齐”与“分布”两个命令：前者控制共同边界或中心线，后者统一相邻间距。试着把中间一个框移偏，再分别执行两项操作，观察哪部分位置改变了。</p>
+<figure class="knowledge-figure office-figure" id="figure-ppt-object-size"><a aria-label="放大界面图：PowerPoint“图片工具—格式 / Picture Tools—Format”选项卡中的“大小 / Size”组，可直接输入对象高度和宽度。" href="../assets/office/ppt-object-size.png" target="_blank"><img alt="PowerPoint“图片工具—格式 / Picture Tools—Format”选项卡中的“大小 / Size”组，可直接输入对象高度和宽度。" height="144" loading="eager" src="../assets/office/ppt-object-size.png" style="aspect-ratio:289/144;width:289px;" width="289"></a><figcaption><strong>PowerPoint“图片工具—格式 / Picture Tools—Format”选项卡中的“大小 / Size”组，可直接输入对象高度和宽度。</strong> Windows 版 Office 桌面界面示例（源图为旧版功能区样式），英语界面。© Microsoft。来源：<a href="https://support.microsoft.com/en-us/office/graphics-visuals/change-the-size-of-a-picture-shape-text-box-or-wordart" rel="noreferrer" target="_blank">Microsoft Support · Change the size of a picture, shape, text box, or WordArt</a>。<a href="../assets/office/ppt-object-size.png" target="_blank">查看原图 ↗</a></figcaption></figure>
+<p>选中图片或形状后，都可以在大小设置中输入尺寸。照片保持纵横比；流程形状的宽高根据标签和页面空间安排。</p>
+<h3 id="section-05-03">连接符与组合</h3>
+<p>使用“插入 → 形状”中的直线或肘形连接符，将端点吸附到两个框的连接点上，这样移动流程框时箭头仍能保持连接，避免关系断开。</p>
+<figure class="knowledge-figure" id="figure-ppt-flow"><a aria-label="放大图解：PPT 绘图操作示意。先设置大小，再对齐、分布并连接对象。" href="../assets/diagrams/ppt-flow.svg" target="_blank"><img alt="PPT 绘图操作示意。先设置大小，再对齐、分布并连接对象。" height="500" loading="lazy" src="../assets/diagrams/ppt-flow.svg" style="aspect-ratio:1000.0/500.0;" width="1000"></a><figcaption>PPT 绘图操作示意。先设置大小，再对齐、分布并连接对象。 <a href="../assets/diagrams/ppt-flow.svg" target="_blank">放大图解 ↗</a></figcaption></figure>
+<p>选择一组相关形状和连接符，按Ctrl+G组合；按Ctrl+Shift+G可以取消组合。组合后移动整组，内部间距保持固定。用“置于顶层”“置于底层”安排遮挡关系，“选择窗格”则方便选择被盖住的对象，并为它们改成容易识别的名字。</p>
+<figure class="knowledge-figure office-figure" id="figure-ppt-group"><a aria-label="放大界面图：同时选中相关对象后，在格式 / Format 选项卡中选择组合 / Group → 组合 / Group。" href="../assets/office/ppt-group.png" target="_blank"><img alt="同时选中相关对象后，在格式 / Format 选项卡中选择组合 / Group → 组合 / Group。" height="189" loading="eager" src="../assets/office/ppt-group.png" style="aspect-ratio:463/189;width:463px;" width="463"></a><figcaption><strong>同时选中相关对象后，在格式 / Format 选项卡中选择组合 / Group → 组合 / Group。</strong> PowerPoint 2016 for Windows 示例界面，英语界面。© GCFGlobal / LearnFree。来源：<a href="https://www.learnfree.org/episode/powerpoint-2016/?id=16722" rel="noreferrer" target="_blank">GCFGlobal / LearnFree · PowerPoint 2016: Aligning, Ordering, and Grouping Objects</a>。<a href="../assets/office/ppt-group.png" target="_blank">查看原图 ↗</a></figcaption></figure>
+<p>组合按钮为灰色时，检查是否选中了至少两个普通对象；标题或内容占位符可以改用插入的文本框。将模型与输出组合后移到页面右侧，再查看跨组的箭头是否仍连接到相应对象。</p>
+<h3 id="section-05-04">结果图像与图注</h3>
+<p>结果页用于展示原图、预测样例与混淆矩阵。排版练习使用给定示例数据，提交项目 01 时请替换为自己实际运行得到的测试图与指标。</p>
+<p>在图片旁写清样本编号、真实类别、预测类别以及来源。混淆矩阵旁放样本总数和准确率。按最终显示大小查看图内数字，如果太小，回到绘图程序增加字体后重新导出。图片、图注与结果文字沿同一组参考线对齐。</p>
+<h3 id="section-05-05">文件保存与导出</h3>
+<p>保存PPTX后，选中流程中的一个框、一段文字和一条箭头，核对它们仍能分别编辑。再导出PDF并重新打开，查看两页内容、页边距、箭头和图中文字。文件名与实验记录对应，就能从展示回到原始结果。</p>
+<details class="course-optional"><summary>多页展示的母版与工具</summary><p>页数增加时，可以在“视图 → 幻灯片母版”统一共同元素与版式。先调整母版中的标题和正文位置，关闭后把版式应用到普通页面。每页不同的结果图仍在普通视图编辑。</p><figure class="knowledge-figure office-figure" id="figure-ppt-master"><a aria-label="放大界面图：PowerPoint“视图 / View”选项卡中的“幻灯片母版 / Slide Master”入口。" href="../assets/office/ppt-master.png" target="_blank"><img alt="PowerPoint“视图 / View”选项卡中的“幻灯片母版 / Slide Master”入口。" height="156" loading="eager" src="../assets/office/ppt-master.png" style="aspect-ratio:493/156;width:493px;" width="493"></a><figcaption><strong>PowerPoint“视图 / View”选项卡中的“幻灯片母版 / Slide Master”入口。</strong> PowerPoint 365 for Windows 示例界面，英语界面。© Microsoft。来源：<a href="https://support.microsoft.com/en-us/powerpoint/training/customize-a-slide-master" rel="noreferrer" target="_blank">Microsoft Support · Customize a slide master</a>。<a href="../assets/office/ppt-master.png" target="_blank">查看原图 ↗</a></figcaption></figure><p><a href="https://support.microsoft.com/en-us/powerpoint/training/customize-a-slide-master">Microsoft母版教程</a>介绍共同版式，<a href="https://www.learnfree.org/episode/powerpoint-2016/?id=16722">GCFGlobal对象排列教程</a>介绍对齐、分布和组合。版面完成后也可以按需要使用<a href="https://www.islide.cc/">iSlide</a>中的排版工具。</p></details>
+<h3 id="ppt-task">猫狗识别展示要求</h3>
+<p>最终提交两页16:9展示。第一页保留五个主要流程对象及标签、损失和参数更新关系，并写一句训练与预测的说明；第二页使用自己的实际预测表，呈现混淆矩阵、准确率、样本量和一张保留比例的照片。文字、形状与连接符保持可编辑，同层级对象等高并对齐。</p>
+<p>标题32磅、正文与标签20磅、图注14磅；四周至少留1.2厘米，最多使用两种强调色。保存 <code>姓名_猫狗识别_展示.pptx</code> 和同名PDF，放入 <code>01_猫狗识别</code> 文件夹。</p>
+<p>下方标准答案使用12条人工预测记录演示统计和排版，附带的Oxford照片用于练习插图。可以用同一材料练习操作，再把最终结果页替换为自己的模型输出。标准版包含完成的两页；注释版另外说明字体、对齐、连接关系和结果文字。</p>
+<div class="practice-actions"><a class="solid-btn" download href="../downloads/office-reference/classification-slides-standard.pptx">下载完整标准答案</a><a class="plain-btn" download href="../downloads/office-reference/classification-slides-annotated.pptx">下载注释版</a><a class="plain-btn" download href="../downloads/office-reference/office-practice-data.zip">下载练习数据与图片</a></div>
+<figure class="knowledge-figure"><img alt="标准参考答案中的可编辑训练与预测流程图" height="720" loading="lazy" src="../assets/office-reference/ppt-flow-reference.png" width="1280"><figcaption>标准答案第一页预览。下载 PPTX 后可选中单个形状、文字和连接符。</figcaption></figure>
 </article><nav aria-label="底部章节导航" class="lesson-pagination"><a href="../../../programs/member-training/lessons/01-images.html"><span>← 上一节</span><b>图像与深度学习框架基础</b></a><a href="../../../programs/member-training/lessons/03-segmentation.html"><span>下一节 →</span><b>像素标注与分割网络</b></a></nav></div></div></main><div id="site-footer"></div></body></html>
